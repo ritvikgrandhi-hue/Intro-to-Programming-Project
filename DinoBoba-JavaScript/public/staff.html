@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>DinoBoba Go • Staff dashboard</title>
+  <link rel="stylesheet" href="/styles.css">
+  <script type="module" src="/staff.js"></script>
+</head>
+<body class="staff-page">
+  <header class="site-header"><div class="container nav"><a class="brand" href="/"><span class="brand-mark" aria-hidden="true">✿</span>DinoBoba<span class="brand-go">Go</span></a><a class="hero-link" href="/">Customer menu</a><button type="button" id="logout" class="button outline" hidden>Sign out</button></div></header>
+  <main class="container staff-main">
+    <p class="eyebrow">BEHIND THE COUNTER</p><h1>Staff dashboard</h1>
+    <p class="muted" id="staff-mode"></p>
+    <form id="login" class="panel form-stack" hidden>
+      <h2>Staff sign-in</h2>
+      <label>Passphrase<input name="passphrase" type="password" autocomplete="current-password" maxlength="200" required></label>
+      <p class="form-error" role="alert"></p>
+      <button class="button plum">Sign in</button>
+    </form>
+    <!-- staff.js reveals the dashboard after sign-in and loads the selected tab. -->
+    <section id="dashboard" hidden>
+      <nav class="category-list" aria-label="Dashboard sections">
+        <button type="button" data-tab="orders" aria-pressed="true">Orders</button>
+        <button type="button" data-tab="inventory" aria-pressed="false">Inventory</button>
+        <button type="button" data-tab="reports" aria-pressed="false">Reports &amp; feedback</button>
+      </nav>
+      <div id="staff-content" aria-live="polite"></div>
+    </section>
+  </main>
+  <dialog id="dialog" aria-labelledby="dialog-title"></dialog>
+  <div class="toast" id="toast" role="status" hidden></div>
+</body>
+</html>
