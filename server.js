@@ -206,10 +206,6 @@ function createDinoServer({
       case "POST /api/orders":
         store.rateLimit("order", client, 12, 600);
         return reply(201, store.placeOrder(body));
-      case "POST /api/track":
-      case "POST /api/cancel":
-        store.rateLimit("track", client, 40, 60);
-        return reply(200, store.lookup(body.code, route === "POST /api/cancel"));
       case "POST /api/feedback":
         store.rateLimit("feedback", client, 10, 3600);
         return reply(201, store.addFeedback(body));

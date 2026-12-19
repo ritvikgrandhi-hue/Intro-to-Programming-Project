@@ -61,11 +61,15 @@ function choice(value, choices, field) {
 }
 
 // Store a hash of the access code. Customers keep the original code on their receipt.
-function ticketFor(code) {
-  const normalized = typeof code === "string" ? code.trim().toLowerCase() : "";
+function ticketFor(requestKey) {
+  const normalized = typeof requestKey === "string"
+    ? requestKey.trim().toLowerCase()
+    : "";
+
   if (!/^[0-9a-f]{32}$/.test(normalized)) {
-    throw new OrderError("Enter your full 32-character order access code.");
+    throw new OrderError("Invalid checkout request. Please try again.");
   }
+
   return hash(normalized);
 }
 
@@ -210,11 +214,11 @@ class Store {
 
   // Recheck the quote inside the same transaction that reserves stock and saves the receipt.
   placeOrder(draft) {
-    const ticket = ticketFor(draft.code);
+    const ticket = ticketFor(draft.request_key);
     return this.transaction(() => {
       const orderByTicket = this.sql("SELECT * FROM orders WHERE ticket = ?");
       const previous = orderByTicket.get(ticket);
-      // A retry using the same access code returns the existing receipt.
+      // A retry using the same private key returns the existing order.
       if (previous) return orderSummary(previous);
 
       const { firstName, phone, pickup } = this.pickupDetails(draft);
@@ -233,27 +237,6 @@ class Store {
       return orderSummary(orderByTicket.get(ticket));
     });
   }
-
-  // Customers track by access code and can cancel while the order is still Received.
-  lookup(code, cancel) {
-    const ticket = ticketFor(code);
-    const findOrder = () => {
-      const order = this.sql("SELECT * FROM orders WHERE ticket = ?").get(ticket);
-      if (!order) throw new OrderError("Order not found. Double-check the access code.", 404);
-      return order;
-    };
-    if (!cancel) return orderSummary(findOrder());
-
-    return this.transaction(() => {
-      const order = findOrder();
-      if (order.status === "Cancelled") return orderSummary(order);
-      if (order.status !== "Received") {
-        throw new OrderError("This order has already started. Please contact the shop.", 409);
-      }
-      return orderSummary(this.changeStatus(order, "Cancelled"));
-    });
-  }
-
   // Return reserved stock on cancellation or record payment when staff complete an order.
   changeStatus(order, status) {
     if (status === "Cancelled" && nextStatus.has(order.status)) {

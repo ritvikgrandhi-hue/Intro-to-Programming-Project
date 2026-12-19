@@ -7,8 +7,8 @@ let catalog;
 let category = "All";
 let cart = readLocal("dino-cart", []);
 let budget = readLocal("dino-budget", null);
-let previousOrders = readLocal("dino-orders", []);
-let pendingCode = readLocal("dino-pending", null);
+// Keep a private key so retrying checkout cannot create a duplicate order.
+let checkoutKey = readLocal("dino-pending", null);
 let cartRevision = 0;
 const featured = ["Signature Black Milk Tea", "Passion Fruit & Lemon Green Tea", "Taro Milk Tea", "Brown Sugar Milk"];
 
@@ -18,10 +18,10 @@ function refreshBadge() {
 
 function updateCart(newCart) {
   cart = newCart;
-  pendingCode = null;
+  checkoutKey = null;
   cartRevision += 1;
   writeLocal("dino-cart", cart);
-  writeLocal("dino-pending", pendingCode);
+  writeLocal("dino-pending", checkoutKey);
   refreshBadge();
 }
 
@@ -199,8 +199,8 @@ function openBag() {
     const cap = input ? centsFromInput(input) : null;
     if (input && (!cap || cap > 100000)) return formError(form, "Enter a valid budget or leave it blank.");
     if (cap !== budget) {
-      pendingCode = null;
-      writeLocal("dino-pending", pendingCode);
+      checkoutKey = null;
+      writeLocal("dino-pending", checkoutKey);
     }
     budget = cap;
     writeLocal("dino-budget", budget);
@@ -245,19 +245,32 @@ function openCheckout(quote) {
     submit.disabled = close.disabled = back.disabled = true;
     dialog.addEventListener("cancel", stopClosing);
     // Reuse this receipt code on retries so a slow response cannot place a duplicate order.
-    if (!pendingCode) {
-      pendingCode = Array.from(crypto.getRandomValues(new Uint8Array(16)), number => number.toString(16).padStart(2, "0")).join("");
-      writeLocal("dino-pending", pendingCode);
+    // Reuse this key if checkout must be retried.
+    if (!checkoutKey) {
+      checkoutKey = Array.from(
+        crypto.getRandomValues(new Uint8Array(16)),
+        number => number.toString(16).padStart(2, "0")
+      ).join("");
+
+      writeLocal("dino-pending", checkoutKey);
     }
-    const code = pendingCode;
+
     try {
       const fields = Object.fromEntries(new FormData(form));
-      const order = await api("/api/orders", { ...fields, code, items: cart, budget, expected_total: quote.total });
-      rememberOrder(code, order.id);
+
+      const order = await api("/api/orders", {
+        ...fields,
+        request_key: checkoutKey,
+        items: cart,
+        budget,
+        expected_total: quote.total
+      });
+
       updateCart([]);
       budget = null;
       writeLocal("dino-budget", budget);
-      showReceipt(order, code, true);
+
+      showReceipt(order);
       loadCatalog().catch(() => {});
     } catch (error) {
       formError(form, error.message);
@@ -270,75 +283,55 @@ function openCheckout(quote) {
   };
 }
 
-function rememberOrder(code, id) {
-  previousOrders = [{ code, id }, ...previousOrders.filter(order => order.code !== code)].slice(0, 15);
-  writeLocal("dino-orders", previousOrders);
-}
+function showReceipt(order) {
+  showDialog("Order received", `<div class="stack">
+    <div class="row">
+      <strong>Pickup order #${order.id}</strong>
+      <span class="tag">${esc(order.status)}</span>
+    </div>
 
-function showReceipt(order, code, newlyPlaced = false) {
-  showDialog(newlyPlaced ? "Order received" : `Order #${order.id}`, `<div class="stack">
-    <div class="row"><strong>Pickup order #${order.id}</strong><span class="tag">${esc(order.status)}</span></div>
-    <p class="small">${esc(displayDate(order.placed_at))} · ${esc(order.pickup)} · ${order.status === "Cancelled" ? "No payment due" : order.paid ? "Paid at pickup" : "Pay at pickup"}</p>
+    <p class="small">
+      ${esc(displayDate(order.placed_at))} · ${esc(order.pickup)}
+      · ${order.paid ? "Paid at pickup" : "Pay at pickup"}
+    </p>
+
     <p>16 North Avenue West, Cranford, NJ</p>
-    <ul>${order.items.map(line => `<li>${line.quantity} × ${esc(line.name)}${lineOptions(line) ? ` · ${esc(lineOptions(line))}` : ""}</li>`).join("")}</ul>
+
+    <h3>Order details</h3>
+    <ul>
+      ${order.items.map(line => `
+        <li>
+          <div class="row">
+            <span>${line.quantity} × ${esc(line.name)}</span>
+            <strong>${money(line.line_total)}</strong>
+          </div>
+          ${lineOptions(line)
+            ? `<p class="small">${esc(lineOptions(line))}</p>`
+            : ""}
+        </li>
+      `).join("")}
+    </ul>
+
     <div>${totalsHTML(order)}</div>
-    <p class="small">Save this private access code to track or cancel from another device.</p>
-    <code class="receipt-code">${esc(code)}</code><p class="form-error" id="order-error" role="alert"></p>
-    <div class="row wrap"><button type="button" id="order-back" class="button outline">My orders</button>
-    <button type="button" id="refresh-order" class="button plum">Refresh status</button>
-    ${order.status === "Received" ? '<button type="button" id="cancel-order" class="button danger">Cancel order</button>' : ""}</div></div>`);
-  get("#order-back").onclick = openOrders;
-  get("#refresh-order").onclick = () => lookupOrder(code, get("#order-error"));
-  const cancelButton = get("#cancel-order");
-  if (cancelButton) cancelButton.onclick = async () => {
-    if (cancelButton.dataset.confirm !== "yes") {
-      cancelButton.dataset.confirm = "yes";
-      cancelButton.textContent = "Confirm cancellation";
-      return;
-    }
-    cancelButton.disabled = true;
-    try {
-      const cancelled = await api("/api/cancel", { code });
-      showReceipt(cancelled, code);
-      loadCatalog().catch(() => {});
-    } catch (error) {
-      get("#order-error").textContent = error.message;
-      cancelButton.disabled = false;
-    }
-  };
+
+    <p class="small">
+      Keep this receipt until you collect your order.
+    </p>
+
+    <button type="button" class="button plum" id="receipt-done">
+      Done
+    </button>
+  </div>`);
+
+  get("#receipt-done").onclick = () => get("#dialog").close();
 }
 
-async function lookupOrder(code, errorNode) {
-  try {
-    const order = await api("/api/track", { code });
-    rememberOrder(code.trim().toLowerCase(), order.id);
-    if (errorNode.isConnected && get("#dialog").open) showReceipt(order, code.trim().toLowerCase());
-  } catch (error) {
-    errorNode.textContent = error.message;
-  }
-}
-
-function openOrders() {
-  const list = previousOrders.map(order => `<button type="button" class="button subtle" data-code="${esc(order.code)}">Order #${esc(order.id)}</button>`).join("");
-  showDialog("My orders", `<div class="stack">
-    <p>${previousOrders.length ? "Recent orders on this browser" : "Your orders on this browser will appear here."}</p>
-    <div class="chips">${list}</div>
-    <form id="track-form" class="form-stack"><label>Order access code
-    <input name="code" maxlength="32" minlength="32" spellcheck="false" autocapitalize="none" required></label>
-    <p class="small">Find it on the receipt you saved at checkout.</p>
-    <p class="form-error" role="alert"></p><button class="button plum">Find order</button></form></div>`);
-  const form = get("#track-form");
-  form.onsubmit = event => {
-    event.preventDefault();
-    lookupOrder(new FormData(form).get("code"), form.querySelector(".form-error"));
-  };
-  get("#dialog").querySelectorAll("[data-code]").forEach(button => {
-    button.onclick = () => lookupOrder(button.dataset.code, form.querySelector(".form-error"));
-  });
-}
-
-const helpPrompts = ["How does pickup work?", "What can I get under $8?", "Can I customize my drink?", "Can I cancel my order?", "Do you offer delivery?"];
-// Use keywords for pickup questions and filter in-stock drinks for budget questions.
+const helpPrompts = [
+  "How does pickup work?",
+  "What can I get under $8?",
+  "Can I customize my drink?",
+  "Can I cancel my order?"
+];// Use keywords for pickup questions and filter in-stock drinks for budget questions.
 function answerQuestion(question) {
   const query = question.toLowerCase().replaceAll("’", "'");
   const price = query.match(/(?:\$\s*|under\s+|budget\s*(?:of\s*)?|less than\s+)(\d+(?:\.\d{1,2})?)/);
@@ -352,16 +345,17 @@ function answerQuestion(question) {
       + products.slice(0, 5).map(item => item.name + " (" + money(item.price + Math.floor((item.price * catalog.tax + 50000) / 100000)) + ")").join(", ") + "."
       : "There are no matching items within that budget. Try a higher amount or another category.";
   }
-  if (/cancel|track|status|already placed|my order/.test(query)) return "Open My orders and select your recent order or enter the access code from your receipt. You can cancel while its status is Received.";
+  if (/cancel|track|status|already placed|my order/.test(query)) {
+    return "For questions about an existing order, contact Dino Boba directly.";
+  }  
   if (/allerg|vegan|dairy|caffeine|gluten|halal/.test(query)) return "Please check directly with Dino Boba about ingredients and cross-contact before ordering. Call (732) 925-9698.";
-  if (/deliver/.test(query)) return "This site takes pickup orders. Dino Boba also has a separate listing on Uber Eats, where you can check delivery availability for your address.";
-  if (/custom|topping|ice|sweet|size/.test(query)) return "Select Customize to see the options for that drink. Drink options can include size, ice, sweetness and up to three toppings.";
+  if (/deliver/.test(query)) return "DinoBoba Go currently supports pickup orders only.";  if (/custom|topping|ice|sweet|size/.test(query)) return "Select Customize to see the options for that drink. Drink options can include size, ice, sweetness and up to three toppings.";
   if (/budget|price|cost|cheap/.test(query)) return "Enter a budget in your bag to check your total with tax and toppings. You can also ask me a question like ‘What milk tea can I get under $8?’";
   if (/pickup|pick up|hour|where|when|pay/.test(query)) return "Choose a pickup time at checkout and pay at 16 North Avenue West, Cranford. Listed online pickup hours are 11 AM–9 PM Eastern daily.";
   if (/sold out|stock|unavailable/.test(query)) return "Sold-out items stay visible in the menu. Your bag and final order also check the available quantity.";
   const named = catalog?.products.find(item => query.includes(item.name.toLowerCase()));
   if (named) return `${named.name} starts at ${money(named.price)}. ${named.available && named.stock ? "It is available for pickup." : "It is currently unavailable for pickup."}`;
-  return "Try asking about pickup, customization, cancellations, delivery, or something under a certain price.";
+  return "Try asking about pickup, customization, cancellations, or something under a certain price.";
 }
 
 function openHelp() {
@@ -421,7 +415,6 @@ get("#menu-grid").addEventListener("click", event => {
 get("#search").addEventListener("input", renderMenu);
 get("#sort").addEventListener("change", renderMenu);
 get("#open-cart").onclick = openBag;
-get("#open-orders").onclick = openOrders;
 get("#open-help").onclick = openHelp;
 get("#open-feedback").onclick = openFeedback;
 refreshBadge();

@@ -17,7 +17,13 @@ async function setup(t, options = {}, directory) {
   await once(server, "listening");
   t.after(async () => {
     await new Promise((resolve, reject) => server.close(error => error ? reject(error) : resolve()));
-    if (!directory) rmSync(dataDir, { recursive: true, force: true });
+    if (!directory) {
+      try {
+        rmSync(dataDir, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
+      } catch (error) {
+        if (error.code !== "EPERM" && error.code !== "EBUSY") throw error;
+      }
+    }
   });
 
   async function request(path, body, headers = {}) {
@@ -59,8 +65,13 @@ async function setup(t, options = {}, directory) {
   }
 
   async function draft(item = 1, quantity = 1, budget = null, extras = {}) {
-    const data = { code: randomBytes(16).toString("hex"), first_name: "Sample", pickup: "ASAP",
-      budget, items: [{ id: item, quantity, ...extras }] };
+    const data = {
+      request_key: randomBytes(16).toString("hex"),
+      first_name: "Sample",
+      pickup: "ASAP",
+      budget,
+      items: [{ id: item, quantity, ...extras }]
+    };
     const quote = await request("/api/quote", data);
     assert.equal(quote.status, 200);
     return { ...data, expected_total: quote.data.total };
@@ -145,19 +156,19 @@ test("parallel checkouts cannot sell the last two taro teas twice", async t => {
   assert.equal((await product(4)).stock, 0);
 });
 
-test("checkout retries and cancellations do not change stock twice", async t => {
+test("checkout retries do not reserve stock twice", async t => {
   const { request, draft, product } = await setup(t);
+
   const order = await draft(4, 2);
+
   const first = await request("/api/orders", order);
   assert.equal(first.status, 201);
+
   const duplicate = await request("/api/orders", order);
   assert.equal(duplicate.status, 201);
+
   assert.equal(duplicate.data.id, first.data.id);
   assert.equal((await product(4)).stock, 0);
-  for (let i = 0; i < 2; i += 1) {
-    assert.equal((await request("/api/cancel", { code: order.code })).data.status, "Cancelled");
-  }
-  assert.equal((await product(4)).stock, 2);
 });
 
 test("the staff queue, feedback and reports reflect the same paid order", async t => {
@@ -171,10 +182,6 @@ test("the staff queue, feedback and reports reflect the same paid order", async 
   for (const status of ["Preparing", "Ready", "Completed"]) {
     assert.equal((await request("/api/staff/status", { id: placed.id, status }, staff)).data.status, status);
   }
-  const tracked = (await request("/api/track", { code: order.code })).data;
-  assert.equal(tracked.status, "Completed");
-  assert.equal(tracked.paid, true);
-  assert.equal((await request("/api/cancel", { code: order.code })).status, 409);
   assert.equal((await request("/api/feedback", { rating: 5, topic: "Menu", comment: "Easy to read" })).status, 201);
   const report = (await request("/api/staff/report?group=Category", undefined, staff)).data;
   assert.deepEqual(report.rows, [{ name: "Milk Tea", units: 1, sales: 595 }]);
@@ -200,15 +207,30 @@ test("staff can add menu products and cannot overwrite a stale stock count", asy
 
 test("opening an existing database preserves orders and hides legacy products", async t => {
   const { request, draft, dataDir } = await setup(t);
+
   const order = await draft();
-  assert.equal((await request("/api/orders", order)).status, 201);
+  const placed = await request("/api/orders", order);
+
+  assert.equal(placed.status, 201);
+
   const db = new DatabaseSync(join(dataDir, "demo.sqlite3"));
+
   db.prepare("INSERT INTO products (id, data, stock, available) VALUES (?, ?, ?, ?)")
     .run(29, JSON.stringify({ source: "Chowbus", name: "Piña Colada" }), 16, 1);
+
   db.close();
+
   const reopened = await setup(t, {}, dataDir);
+
   assert.equal((await reopened.request("/api/menu")).data.products.length, 36);
-  assert.equal((await reopened.request("/api/track", { code: order.code })).data.status, "Received");
+
+  const staff = await reopened.signIn();
+  const orders = (await reopened.request("/api/staff/orders", undefined, staff)).data.orders;
+
+  assert.equal(orders.length, 1);
+  assert.equal(orders[0].id, placed.data.id);
+  assert.equal(orders[0].status, "Received");
+
   assert.equal((await reopened.product(1)).stock, 15);
 });
 
