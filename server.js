@@ -14,6 +14,7 @@ const pages = new Map([
   ["/styles.css", ["styles.css", "text/css"]],
   ["/shared.js", ["shared.js", "text/javascript"]],
   ["/contact.js", ["contact.js", "text/javascript"]],
+  ["/nav.js", ["nav.js", "text/javascript"]],
   ["/shop.js", ["shop.js", "text/javascript"]],
   ["/staff.js", ["staff.js", "text/javascript"]],
   ["/hero.webp", ["hero.webp", "image/webp"]]

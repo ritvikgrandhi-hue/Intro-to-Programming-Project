@@ -31,7 +31,7 @@ Open <http://localhost:8000> for the introduction, then choose **Browse the Menu
 | `store.js` | Validates orders, calculates totals, updates stock and builds sales reports |
 | `database.js` | Creates SQLite tables and loads starting inventory |
 | `public/index.html`, `public/menu.html`, `public/contact.html` | Introduction, ordering menu and contact form |
-| `public/shop.js`, `public/contact.js` | Customer ordering, tracking, menu guide and contact form behavior |
+| `public/shop.js`, `public/contact.js`, `public/nav.js` | Customer ordering, tracking, menu guide, contact form and shared bag count |
 | `public/staff.html`, `public/staff.js` | Staff order queue, inventory and sales report |
 | `public/shared.js`, `public/styles.css` | Shared browser helpers and page styling |
 | `tests/server.test.js` | Automated checks for the HTTP server and ordering rules |

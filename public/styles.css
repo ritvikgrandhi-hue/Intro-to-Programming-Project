@@ -73,10 +73,23 @@ h3 {
 }
 .nav {
   min-height: 68px;
-  display: flex;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
   align-items: center;
-  justify-content: space-between;
   gap: 16px;
+}
+.nav .brand {
+  justify-self: start;
+}
+.nav nav {
+  justify-self: center;
+}
+.nav .bag-button {
+  justify-self: end;
+}
+.staff-page .nav {
+  display: flex;
+  justify-content: space-between;
 }
 .brand {
   display: inline-flex;
@@ -617,12 +630,18 @@ legend {
 }
 @media (max-width: 650px) {
   .nav {
-    flex-wrap: wrap;
+    grid-template-columns: 1fr auto;
     padding-block: 8px;
   }
   .nav nav {
-    order: 3;
+    grid-column: 1 / -1;
     width: 100%;
+    justify-content: center;
+  }
+  .staff-page .nav {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
   }
   .hero {
     grid-template-columns: 1fr;

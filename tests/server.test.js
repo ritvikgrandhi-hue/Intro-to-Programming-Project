@@ -85,6 +85,7 @@ test("home, menu, contact and staff pages load", async t => {
     ["/shop.js", "text/javascript"],
     ["/shared.js", "text/javascript"],
     ["/contact.js", "text/javascript"],
+    ["/nav.js", "text/javascript"],
     ["/staff.js", "text/javascript"],
     ["/hero.webp", "image/webp"]
   ]) {
