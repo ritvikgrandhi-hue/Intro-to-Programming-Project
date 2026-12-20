@@ -2,7 +2,7 @@
 const { DatabaseSync } = require("node:sqlite");
 const { products } = require("./menu");
 
-function openDatabase(filename, demo) {
+function openDatabase(filename) {
   const db = new DatabaseSync(filename);
   db.exec(`
     PRAGMA busy_timeout = 8000;
@@ -24,22 +24,6 @@ function openDatabase(filename, demo) {
       placed_at INTEGER NOT NULL,
       paid_at INTEGER,
       receipt TEXT NOT NULL
-    );
-    CREATE TABLE IF NOT EXISTS feedback (
-      id INTEGER PRIMARY KEY,
-      rating INTEGER NOT NULL CHECK (rating BETWEEN 1 AND 5),
-      topic TEXT NOT NULL,
-      comment TEXT NOT NULL,
-      created_at INTEGER NOT NULL
-    );
-    CREATE TABLE IF NOT EXISTS staff_sessions (
-      token TEXT PRIMARY KEY,
-      expires_at INTEGER NOT NULL
-    );
-    CREATE TABLE IF NOT EXISTS rate_limits (
-      bucket TEXT PRIMARY KEY,
-      expires_at INTEGER NOT NULL,
-      requests INTEGER NOT NULL
     );
   `);
 
@@ -67,7 +51,7 @@ function openDatabase(filename, demo) {
   transaction(() => {
     const insert = sql("INSERT OR IGNORE INTO products VALUES (?, ?, ?, ?)");
     for (const item of products) {
-      const available = demo && item.available;
+      const available = item.available;
       const stock = available ? (item.id === 4 ? 2 : 16) : 0;
       insert.run(item.id, JSON.stringify(item), stock, Number(available));
     }

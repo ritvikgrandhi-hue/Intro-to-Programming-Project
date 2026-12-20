@@ -224,15 +224,14 @@ function openBag() {
 function openCheckout(quote) {
   showDialog("Pickup details", `<form id="checkout" class="form-stack">
     <p class="muted">Pickup at 16 North Avenue West, Cranford. Pay at pickup.</p>
-    <label>${catalog.demo ? "Sample pickup name" : "First name"}
-      <input name="first_name" maxlength="40" placeholder="${catalog.demo ? "e.g. Alex" : "First name"}" autocomplete="${catalog.demo ? "off" : "given-name"}" required>
+    <label>Sample pickup name
+      <input name="first_name" maxlength="40" placeholder="e.g. Alex" autocomplete="off" required>
     </label>
-    ${catalog.demo ? "" : '<label>Pickup phone number<input name="phone" type="tel" autocomplete="tel" maxlength="20" required></label><p class="small">The shop uses your contact details to manage pickup and removes them from order records after 30 days.</p>'}
     <label>Pickup time<select name="pickup">${options(catalog.pickup)}</select></label>
     <ul>${quote.items.map(line => `<li>${line.quantity} × ${esc(line.name)}${lineOptions(line) ? ` · ${esc(lineOptions(line))}` : ""}</li>`).join("")}</ul>
     <div>${totalsHTML(quote)}</div><p class="form-error" role="alert"></p>
     <div class="row wrap"><button type="button" id="back-to-bag" class="button outline">Back to bag</button>
-    <button type="submit" class="button plum">${catalog.demo ? "Place demo order" : "Place pickup order"}</button></div></form>`);
+    <button type="submit" class="button plum">Place pickup order</button></div></form>`);
   const form = get("#checkout");
   get("#back-to-bag").onclick = openBag;
   form.onsubmit = async event => {
@@ -372,33 +371,6 @@ function openHelp() {
   form.querySelectorAll("[data-question]").forEach(button => {
     button.onclick = () => { form.elements.question.value = button.dataset.question; form.requestSubmit(); };
   });
-}
-
-function openFeedback() {
-  if (!catalog) return toast("The menu is still loading.");
-  showDialog("How was your experience?", `<form class="form-stack" id="feedback-form">
-    <label>Rating<select name="rating" required><option value="">Choose a rating</option>
-    <option value="5">5 — Excellent</option><option value="4">4 — Good</option><option value="3">3 — Okay</option>
-    <option value="2">2 — Needs improvement</option><option value="1">1 — Poor</option></select></label>
-    <label>Topic<select name="topic">${options(catalog.feedback_topics)}</select></label>
-    <label>What should we improve? <span class="small">(optional)</span><textarea name="comment" maxlength="350" rows="3" placeholder="Please leave out names and contact information."></textarea></label>
-    <p class="form-error" role="alert"></p><button class="button plum">Send feedback</button></form>`);
-  const form = get("#feedback-form");
-  form.onsubmit = async event => {
-    event.preventDefault();
-    const button = form.querySelector("button");
-    button.disabled = true;
-    const result = Object.fromEntries(new FormData(form));
-    try {
-      await api("/api/feedback", { ...result, rating: Number(result.rating) });
-      if (get("#feedback-form") === form && get("#dialog").open) {
-        showDialog("Thanks for the feedback", '<p>Your response was saved for the staff dashboard.</p>');
-      }
-    } catch (error) {
-      formError(form, error.message);
-      button.disabled = false;
-    }
-  };
 }
 
 get("#categories").addEventListener("click", event => {

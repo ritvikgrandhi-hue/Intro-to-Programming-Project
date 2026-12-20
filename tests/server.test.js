@@ -3,7 +3,6 @@ const assert = require("node:assert/strict");
 const { randomBytes } = require("node:crypto");
 const { once } = require("node:events");
 const { mkdtempSync, rmSync } = require("node:fs");
-const http = require("node:http");
 const { tmpdir } = require("node:os");
 const { join } = require("node:path");
 const { DatabaseSync } = require("node:sqlite");
@@ -12,7 +11,7 @@ const { createDinoServer } = require("../server");
 
 async function setup(t, options = {}, directory) {
   const dataDir = directory ?? mkdtempSync(join(tmpdir(), "dinoboba-js-"));
-  const server = createDinoServer({ mode: "demo", origin: "", passphrase: "", dataDir, ...options });
+  const server = createDinoServer({ dataDir, ...options });
   server.listen(0, "127.0.0.1");
   await once(server, "listening");
   t.after(async () => {
@@ -34,34 +33,10 @@ async function setup(t, options = {}, directory) {
       options.headers = { "Content-Type": "application/json", ...headers };
     }
     const url = `http://127.0.0.1:${server.address().port}${path}`;
-    // For a hosted request, send the original Host header just as a reverse proxy would.
-    if (headers.Host) {
-      return new Promise((resolve, reject) => {
-        if (options.body) options.headers["Content-Length"] = Buffer.byteLength(options.body);
-        const outgoing = http.request(url, options, response => {
-          const chunks = [];
-          response.on("data", chunk => chunks.push(chunk));
-          response.on("error", reject);
-          response.on("end", () => resolve({
-            status: response.statusCode,
-            headers: new Headers(response.headers),
-            data: JSON.parse(Buffer.concat(chunks).toString())
-          }));
-        });
-        outgoing.on("error", reject);
-        outgoing.end(options.body);
-      });
-    }
     const response = await fetch(url, options);
     const type = response.headers.get("content-type");
     const data = type?.startsWith("application/json") ? await response.json() : await response.text();
     return { status: response.status, headers: response.headers, data };
-  }
-
-  async function signIn() {
-    const result = await request("/api/staff/login", { passphrase: "dino-demo" });
-    assert.equal(result.status, 200);
-    return { Cookie: result.headers.get("set-cookie").split(";")[0] };
   }
 
   async function draft(item = 1, quantity = 1, budget = null, extras = {}) {
@@ -80,20 +55,22 @@ async function setup(t, options = {}, directory) {
   async function product(id) {
     return (await request("/api/menu")).data.products.find(item => item.id === id);
   }
-  return { request, draft, signIn, product, dataDir };
+  async function signIn() {
+    const result = await request("/api/staff/login", { passphrase: "dino-demo" });
+    assert.equal(result.status, 200);
+    return { Cookie: result.headers.get("set-cookie").split(";")[0] };
+  }
+  return { request, draft, product, signIn, dataDir };
 }
 
-test("introduction, menu and staff pages load", async t => {
+test("home, menu, contact and staff pages load", async t => {
   const { request } = await setup(t);
-
-  // Check the introduction page.
   const home = await request("/");
   assert.equal(home.status, 200);
   assert.match(home.data, /Sip something/);
   assert.match(home.data, /href="\/menu"/);
   assert.doesNotMatch(home.data, /shop\.js/);
 
-  // Check the customer menu.
   const menu = await request("/menu");
   assert.equal(menu.status, 200);
   assert.match(menu.data, /id="menu-grid"/);
@@ -102,10 +79,12 @@ test("introduction, menu and staff pages load", async t => {
 
   // Check the staff page and website files.
   for (const [path, type] of [
+    ["/contact", "text/html"],
     ["/staff", "text/html"],
     ["/styles.css", "text/css"],
     ["/shop.js", "text/javascript"],
     ["/shared.js", "text/javascript"],
+    ["/contact.js", "text/javascript"],
     ["/staff.js", "text/javascript"],
     ["/hero.webp", "image/webp"]
   ]) {
@@ -190,7 +169,7 @@ test("checkout retries do not reserve stock twice", async t => {
   assert.equal((await product(4)).stock, 0);
 });
 
-test("the staff queue, feedback and reports reflect the same paid order", async t => {
+test("the staff queue and report reflect the same paid order", async t => {
   const { request, draft, signIn } = await setup(t);
   assert.equal((await request("/api/staff/orders")).status, 401);
   const staff = await signIn();
@@ -201,17 +180,15 @@ test("the staff queue, feedback and reports reflect the same paid order", async 
   for (const status of ["Preparing", "Ready", "Completed"]) {
     assert.equal((await request("/api/staff/status", { id: placed.id, status }, staff)).data.status, status);
   }
-  assert.equal((await request("/api/feedback", { rating: 5, topic: "Menu", comment: "Easy to read" })).status, 201);
   const report = (await request("/api/staff/report?group=Category", undefined, staff)).data;
   assert.deepEqual(report.rows, [{ name: "Milk Tea", units: 1, sales: 595 }]);
-  assert.deepEqual(report.ratings, { 5: 1 });
   const csv = await request("/api/staff/report?group=Category&format=csv", undefined, staff);
   assert.match(csv.data, /,Milk Tea,1,5\.95/);
   await request("/api/staff/logout", {}, staff);
   assert.equal((await request("/api/staff/orders", undefined, staff)).status, 401);
 });
 
-test("staff can add menu products and cannot overwrite a stale stock count", async t => {
+test("staff can update menu stock and cannot overwrite a stale stock count", async t => {
   const { request, product, signIn } = await setup(t);
   const staff = await signIn();
   const item = await product(4);
@@ -219,13 +196,10 @@ test("staff can add menu products and cannot overwrite a stale stock count", asy
   assert.equal((await request("/api/staff/product", edited, staff)).status, 200);
   assert.equal((await product(4)).stock, 6);
   assert.equal((await request("/api/staff/product", edited, staff)).status, 409);
-  const created = await request("/api/staff/product", { ...edited, id: 0, name: "Charlie's latte", category: "Coffee" }, staff);
-  assert.equal(created.status, 200);
-  assert.equal((await product(created.data.id)).name, "Charlie's latte");
 });
 
 test("opening an existing database preserves orders and hides legacy products", async t => {
-  const { request, draft, dataDir } = await setup(t);
+  const { request, draft, signIn, dataDir } = await setup(t);
 
   const order = await draft();
   const placed = await request("/api/orders", order);
@@ -253,20 +227,3 @@ test("opening an existing database preserves orders and hides legacy products", 
   assert.equal((await reopened.product(1)).stock, 15);
 });
 
-test("hosted mode checks the public host and origin, and local sign-in is rate limited", async t => {
-  const origin = "https://orders.example.test";
-  const passphrase = "hosting-test-passphrase";
-  assert.throws(() => createDinoServer({ origin, passphrase: "dino-demo" }), /16 characters/);
-  assert.throws(() => createDinoServer({ origin, passphrase, mode: "live", storeApproved: false }), /approval/);
-  const hosted = await setup(t, { origin, passphrase });
-  const correct = await hosted.request("/api/staff/login", { passphrase }, { Host: "orders.example.test", Origin: origin });
-  assert.equal(correct.status, 200);
-  assert.match(correct.headers.get("set-cookie"), /HttpOnly.*Secure/);
-  assert.equal((await hosted.request("/api/staff/login", { passphrase }, { Host: "orders.example.test" })).status, 403);
-
-  const { request } = await setup(t);
-  for (let i = 0; i < 8; i += 1) {
-    assert.equal((await request("/api/staff/login", { passphrase: "incorrect" })).status, 401);
-  }
-  assert.equal((await request("/api/staff/login", { passphrase: "incorrect" })).status, 429);
-});

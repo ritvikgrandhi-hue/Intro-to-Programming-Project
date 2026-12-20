@@ -1,4 +1,4 @@
-// Staff sign-in, pickup queue, inventory editor and sales reports.
+// Staff pickup queue, inventory editor and sales report.
 import { api, centsFromInput, displayDate, escapeHTML as esc, formError, get,
   lineOptions, money, options, showDialog, toast } from "/shared.js";
 
@@ -40,7 +40,11 @@ async function renderTab(initialOrders) {
       menu = await api("/api/menu");
       if (version === loadVersion) renderInventory();
     } else {
-      const report = await api("/api/staff/report?" + new URLSearchParams(reportFilters));
+      const [report, catalog] = await Promise.all([
+        api("/api/staff/report?" + new URLSearchParams(reportFilters)),
+        menu ? Promise.resolve(menu) : api("/api/menu")
+      ]);
+      menu = catalog;
       if (version === loadVersion) renderReport(report);
     }
   } catch (error) {
@@ -69,7 +73,7 @@ function renderOrders({ orders, statuses, next_status: nextStatus }) {
     queue.innerHTML = matches.map(order => `<article class="order-card stack">
       <div class="row wrap"><h3>Order #${order.id}</h3><span class="tag">${esc(order.status)}</span></div>
       <p class="small">${esc(displayDate(order.placed_at))} · ${esc(order.pickup)}</p>
-      <p>${esc(order.first_name || "Pickup name removed")}${order.phone ? " · " + esc(order.phone) : ""}</p>
+      <p>${esc(order.first_name || "Pickup name removed")}</p>
       <ul>${order.items.map(line => `<li>${line.quantity} × ${esc(line.name)}${lineOptions(line) ? " · " + esc(lineOptions(line)) : ""}</li>`).join("")}</ul>
       <div class="row"><strong>${money(order.total)}</strong><span class="small">${order.paid ? "Paid" : "Unpaid"}</span></div>
       ${nextStatus[order.status] ? `<div class="row wrap"><button class="button plum" data-order="${order.id}"
@@ -106,8 +110,7 @@ function renderInventory() {
   const content = get("#staff-content");
   content.innerHTML = `<div class="staff-section-heading row wrap"><div>
     <h2>Menu inventory</h2><p class="muted">Update stock and availability before taking orders.</p>
-    </div><div class="row wrap"><button type="button" class="button outline" id="inventory-refresh">Refresh stock</button>
-    <button type="button" class="button plum" id="new-item">Add menu item</button></div></div>
+    </div><button type="button" class="button outline" id="inventory-refresh">Refresh stock</button></div>
     <div class="filters"><label>Filter inventory<input id="inventory-search" type="search" placeholder="Name or category"></label></div>
     <div class="panel table-wrap"><table><caption>Pickup menu</caption>
     <thead><tr><th scope="col">Item</th><th scope="col">Price</th><th scope="col">Stock</th><th scope="col">Pickup</th><th scope="col">Edit</th></tr></thead>
@@ -125,15 +128,13 @@ function renderInventory() {
       button.onclick = () => editProduct(menu.products.find(item => item.id === Number(button.dataset.item)));
     });
   }
-  get("#new-item").onclick = () => editProduct({ id: 0, stock: 0, available: false });
   get("#inventory-refresh").onclick = () => renderTab();
   search.oninput = updateInventory;
   updateInventory();
 }
 
-// An item ID of zero creates a product. Existing items keep their original ID.
 function editProduct(item) {
-  showDialog(item.id ? `Edit ${item.name}` : "Add menu item", `<form class="form-stack" id="product-form">
+  showDialog(`Edit ${item.name}`, `<form class="form-stack" id="product-form">
     <label>Item name<input name="name" value="${esc(item.name)}" maxlength="80" required></label>
     <label>Category<select name="category">${options(menu.categories, item.category)}</select></label>
     <label>Description<textarea name="description" rows="2" maxlength="160">${esc(item.description)}</textarea></label>
@@ -165,15 +166,11 @@ function editProduct(item) {
 
 // Use the report's current filters for both the on-screen table and CSV link.
 function renderReport(report) {
-  const categories = ["All", ...(menu?.categories || ["Milk Tea", "Fruit Tea", "Brown Sugar & Milk", "Matcha", "Coffee", "Slushes", "Yakult", "Croffles", "Seasonal"])];
+  const categories = ["All", ...menu.categories];
   const csvLink = "/api/staff/report?" + new URLSearchParams({
     start: report.start, end: report.end, category: report.category, group: report.group, format: "csv"
   });
   const salesRows = report.rows.map(row => `<tr><td>${esc(row.name)}</td><td>${row.units}</td><td>${money(row.sales)}</td></tr>`).join("");
-  const topRatings = Math.max(1, ...Object.values(report.ratings));
-  const ratings = [5, 4, 3, 2, 1].map(rating => `<label>${rating} / 5
-    <meter min="0" max="${topRatings}" value="${report.ratings[rating] || 0}" aria-label="Count of ${rating}-star responses"></meter>
-    <span>${report.ratings[rating] || 0}</span></label>`).join("");
   get("#staff-content").innerHTML = `<div class="panel stack">
     <div class="row wrap"><div><h2>Sales report</h2><p class="muted">Completed, paid orders. Sales exclude tax.</p></div>
     <a class="button outline" href="${esc(csvLink)}">Download CSV</a></div>
@@ -189,11 +186,6 @@ function renderReport(report) {
     <div class="table-wrap"><table><caption>Sales by ${esc(report.group.toLowerCase())}</caption>
     <thead><tr><th scope="col">${esc(report.group)}</th><th scope="col">Units</th><th scope="col">Sales</th></tr></thead>
     <tbody>${salesRows || '<tr><td colspan="3">No completed sales for these filters.</td></tr>'}</tbody></table></div>
-    </div><div class="panel stack report-feedback"><h2>Customer feedback</h2>
-    <p class="muted">${report.feedback_count} responses across the selected dates.</p>
-    <div class="report-graph">${ratings}</div>
-    ${report.feedback.map(row => `<article class="order-card"><h3>${esc(row.topic)} · ${row.rating}/5</h3>
-      <p class="small">${esc(row.date)}</p><p>${esc(row.comment)}</p></article>`).join("")}
     </div>`;
   const form = get("#report-filter");
   form.onsubmit = event => {
@@ -242,11 +234,10 @@ get("#logout").onclick = async () => {
   }
 };
 
-api("/api/menu").then(data => {
-  menu = data;
-  get("#staff-mode").textContent = data.demo ? "Demo mode · Orders and feedback are for testing." : "Live pickup orders";
-}).catch(() => {});
-api("/api/staff/orders").then(data => { setSignedIn(true); renderTab(data); }).catch(error => {
+api("/api/staff/orders").then(data => {
+  setSignedIn(true);
+  renderTab(data);
+}).catch(error => {
   setSignedIn(false);
   if (error.status !== 401) formError(get("#login"), error.message);
 });
