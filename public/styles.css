@@ -69,10 +69,13 @@ h3 {
   clip-path: inset(50%);
 }
 .site-header {
+  border-top: 4px solid var(--plum);
   border-bottom: 1px solid var(--border);
+  background: var(--lavender);
+  box-shadow: 0 3px 12px #102d6810;
 }
 .nav {
-  min-height: 68px;
+  min-height: 80px;
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   align-items: center;
@@ -90,6 +93,12 @@ h3 {
 .staff-page .nav {
   display: flex;
   justify-content: space-between;
+}
+.staff-page .nav .hero-link {
+  padding: 8px 14px;
+  border-radius: 999px;
+  color: var(--plum);
+  background: var(--white);
 }
 .brand {
   display: inline-flex;
@@ -110,14 +119,25 @@ h3 {
 .nav nav {
   display: flex;
   flex-wrap: wrap;
-  gap: 20px;
+  gap: 4px;
+  padding: 5px;
+  border: 1px solid #d7e2f5;
+  border-radius: 999px;
+  background: var(--white);
 }
-.nav nav a, .hero-link {
+.nav nav a {
+  padding: 8px 16px;
+  border-radius: 999px;
+  color: var(--ink);
   font-weight: 700;
   text-decoration: none;
 }
-.nav nav a:hover, .hero-link:hover {
-  text-decoration: underline;
+.nav nav a:hover {
+  background: var(--lavender);
+}
+.nav nav a[aria-current="page"] {
+  color: var(--white);
+  background: var(--plum);
 }
 .button {
   display: inline-flex;
@@ -135,6 +155,11 @@ h3 {
   color: white;
   background: var(--plum);
 }
+.bag-button {
+  min-height: 44px;
+  padding-inline: 18px;
+  border-radius: 999px;
+}
 .button.outline {
   color: var(--plum);
   border-color: #7893c4;
@@ -149,10 +174,12 @@ h3 {
   background: var(--lavender);
 }
 .bag-button #cart-count {
-  padding: 0 6px;
+  min-width: 22px;
+  padding: 1px 6px;
   border-radius: 10px;
   color: var(--plum);
-  background: var(--lavender);
+  background: var(--white);
+  text-align: center;
 }
 .eyebrow {
   margin-bottom: 10px;
@@ -633,6 +660,7 @@ legend {
     grid-column: 1 / -1;
     width: 100%;
     justify-content: center;
+    border-radius: 14px;
   }
   .staff-page .nav {
     display: flex;
