@@ -17,7 +17,8 @@ const pages = new Map([
   ["/nav.js", ["nav.js", "text/javascript"]],
   ["/shop.js", ["shop.js", "text/javascript"]],
   ["/staff.js", ["staff.js", "text/javascript"]],
-  ["/hero.webp", ["hero.webp", "image/webp"]]
+  ["/hero.webp", ["hero.webp", "image/webp"]],
+  ["/dino-boba-logo.png", ["dino-boba-logo.png", "image/png"]]
 ]);
 const maxBodySize = 16 * 1024;
 const utf8 = new TextDecoder("utf-8", { fatal: true });
