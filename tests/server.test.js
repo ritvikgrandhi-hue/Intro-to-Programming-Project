@@ -83,19 +83,38 @@ async function setup(t, options = {}, directory) {
   return { request, draft, signIn, product, dataDir };
 }
 
-test("storefront and staff pages load, with the requested hero removals", async t => {
+test("introduction, menu and staff pages load", async t => {
   const { request } = await setup(t);
+
+  // Check the introduction page.
   const home = await request("/");
   assert.equal(home.status, 200);
   assert.match(home.data, /Sip something/);
-  assert.doesNotMatch(home.data, /Ordering demo|Explore the menu|Pickup details/i);
-  for (const [path, type] of [["/staff", "text/html"], ["/styles.css", "text/css"],
-    ["/shop.js", "text/javascript"], ["/shared.js", "text/javascript"], ["/staff.js", "text/javascript"],
-    ["/hero.webp", "image/webp"]]) {
+  assert.match(home.data, /href="\/menu"/);
+  assert.doesNotMatch(home.data, /shop\.js/);
+
+  // Check the customer menu.
+  const menu = await request("/menu");
+  assert.equal(menu.status, 200);
+  assert.match(menu.data, /id="menu-grid"/);
+  assert.match(menu.data, /id="open-cart"/);
+  assert.match(menu.data, /shop\.js/);
+
+  // Check the staff page and website files.
+  for (const [path, type] of [
+    ["/staff", "text/html"],
+    ["/styles.css", "text/css"],
+    ["/shop.js", "text/javascript"],
+    ["/shared.js", "text/javascript"],
+    ["/staff.js", "text/javascript"],
+    ["/hero.webp", "image/webp"]
+  ]) {
     const file = await request(path);
     assert.equal(file.status, 200);
     assert.ok(file.headers.get("content-type").startsWith(type));
   }
+
+  // Make sure private server code cannot be accessed.
   assert.equal((await request("/server.js")).status, 404);
 });
 

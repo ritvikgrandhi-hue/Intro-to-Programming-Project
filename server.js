@@ -9,6 +9,8 @@ const { Store, OrderError, exportCsv, sessionSeconds } = require("./store");
 // Only these files can be requested directly from the browser.
 const publicFiles = new Map([
   ["/", ["index.html", "text/html"]],
+  ["/menu", ["menu.html", "text/html"]],
+  ["/contact", ["contact.html", "text/html"]],
   ["/staff", ["staff.html", "text/html"]],
   ["/styles.css", ["styles.css", "text/css"]],
   ["/shared.js", ["shared.js", "text/javascript"]],

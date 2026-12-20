@@ -254,7 +254,8 @@ class Store {
     const orders = this.sql(`SELECT * FROM orders ORDER BY
       CASE WHEN status IN ('Received','Preparing','Ready') THEN 0 ELSE 1 END,
       CASE WHEN status IN ('Received','Preparing','Ready') THEN id END ASC, id DESC LIMIT 150`).all();
-    return { orders: orders.map(row => orderSummary(row, true)), statuses };
+    return { orders: orders.map(row => orderSummary(row, true)), statuses,
+      next_status: Object.fromEntries(nextStatus) };
   }
 
   staffAction(payload) {

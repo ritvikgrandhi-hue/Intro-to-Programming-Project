@@ -144,7 +144,7 @@ function estimatedTotals() {
 
 function totalsHTML(receipt) {
   return `<div class="row"><span>Subtotal</span><span>${money(receipt.subtotal)}</span></div>
-    <div class="row"><span>Sales tax (6.625%)</span><span>${money(receipt.tax)}</span></div>
+    <div class="row"><span>Sales tax (${(catalog.tax / 1000).toFixed(3)}%)</span><span>${money(receipt.tax)}</span></div>
     <div class="row total-row"><span>Total</span><span>${money(receipt.total)}</span></div>`;
 }
 
@@ -415,7 +415,5 @@ get("#menu-grid").addEventListener("click", event => {
 get("#search").addEventListener("input", renderMenu);
 get("#sort").addEventListener("change", renderMenu);
 get("#open-cart").onclick = openBag;
-get("#open-help").onclick = openHelp;
-get("#open-feedback").onclick = openFeedback;
 refreshBadge();
 loadCatalog().catch(() => { get("#results-label").textContent = "The menu could not load. Refresh the page to try again."; });

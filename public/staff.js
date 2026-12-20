@@ -7,7 +7,6 @@ let signedIn = false;
 let loadVersion = 0;
 let menu;
 let reportFilters = {};
-const nextStatus = { Received: "Preparing", Preparing: "Ready", Ready: "Completed" };
 
 function setSignedIn(value) {
   signedIn = value;
@@ -53,7 +52,7 @@ async function renderTab(initialOrders) {
   }
 }
 
-function renderOrders({ orders, statuses }) {
+function renderOrders({ orders, statuses, next_status: nextStatus }) {
   const content = get("#staff-content");
   content.innerHTML = `<div class="staff-section-heading row wrap"><div>
     <h2>Pickup queue</h2><p class="muted">Start drinks in order. Mark completed after payment at pickup.</p>
