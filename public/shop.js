@@ -34,10 +34,10 @@ async function loadCatalog() {
 }
 
 function productArt(item) {
-  let tone = catalog.categories.indexOf(item.category);
-  if (/taro|ube/i.test(item.name)) tone = "purple";
-  if (/strawberry|grape/i.test(item.name)) tone = "pink";
-  return `<div class="product-art tone-${tone}" aria-hidden="true"><span class="${item.modifiers === "food" ? "pastry" : "cup"}"></span></div>`;
+  const food = item.modifiers === "food";
+  const image = food ? "/croffle-photo.jpg" : "/boba-photo.png";
+  const label = food ? "Croffle" : "Bubble tea";
+  return `<div class="product-art" aria-hidden="true"><img class="menu-photo" src="${image}" alt="" loading="lazy" title="${label}"></div>`;
 }
 
 // Filter and sort the catalog already loaded from the server.
