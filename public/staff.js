@@ -1,6 +1,17 @@
 // Staff pickup queue, inventory editor and sales report.
-import { api, centsFromInput, displayDate, escapeHTML as esc, formError, get,
-  lineOptions, money, options, showDialog, toast } from "/shared.js";
+import {
+  api,
+  centsFromInput,
+  displayDate,
+  escapeHTML,
+  formError,
+  get,
+  lineOptions,
+  money,
+  options,
+  showDialog,
+  toast
+} from "/shared.js";
 
 let tab = "orders";
 let signedIn = false;
@@ -10,6 +21,7 @@ let reportFilters = {};
 
 function setSignedIn(value) {
   signedIn = value;
+
   get("#login").hidden = value;
   get("#dashboard").hidden = !value;
   get("#logout").hidden = !value;
@@ -27,28 +39,35 @@ function staffError(error) {
 
 async function renderTab(initialOrders) {
   if (!signedIn) return;
+
   // Keep a slower request from replacing the screen after staff switch tabs.
-  const version = ++loadVersion;
-  const selected = tab;
+  const currentLoad = ++loadVersion;
+  const selectedTab = tab;
   const content = get("#staff-content");
   content.textContent = "Loading…";
+
   try {
-    if (selected === "orders") {
-      const data = initialOrders || await api("/api/staff/orders");
-      if (version === loadVersion) renderOrders(data);
-    } else if (selected === "inventory") {
-      menu = await api("/api/menu");
-      if (version === loadVersion) renderInventory();
-    } else {
-      const [report, catalog] = await Promise.all([
-        api("/api/staff/report?" + new URLSearchParams(reportFilters)),
-        menu ? Promise.resolve(menu) : api("/api/menu")
-      ]);
-      menu = catalog;
-      if (version === loadVersion) renderReport(report);
+    if (selectedTab === "orders") {
+      const orderData = initialOrders || await api("/api/staff/orders");
+      if (currentLoad === loadVersion) renderOrders(orderData);
+      return;
     }
+
+    if (selectedTab === "inventory") {
+      menu = await api("/api/menu");
+      if (currentLoad === loadVersion) renderInventory();
+      return;
+    }
+
+    const [report, catalog] = await Promise.all([
+      api("/api/staff/report?" + new URLSearchParams(reportFilters)),
+      menu ? Promise.resolve(menu) : api("/api/menu")
+    ]);
+    menu = catalog;
+    if (currentLoad === loadVersion) renderReport(report);
   } catch (error) {
-    if (version !== loadVersion) return;
+    if (currentLoad !== loadVersion) return;
+
     content.innerHTML = '<div class="panel stack"><p></p><button class="button outline" type="button">Try again</button></div>';
     content.querySelector("p").textContent = error.message;
     content.querySelector("button").onclick = () => renderTab();
@@ -68,13 +87,21 @@ function renderOrders({ orders, statuses, next_status: nextStatus }) {
   get("#queue-refresh").onclick = () => renderTab();
   // Filter the loaded orders by status and attach controls to the visible cards.
   function updateQueue() {
-    const matches = orders.filter(order => filter.value === "All orders" || filter.value === order.status
-      || (filter.value === "Open orders" && Object.hasOwn(nextStatus, order.status)));
+    const matches = orders.filter(order => {
+      const showAllOrders = filter.value === "All orders";
+      const matchesStatus = filter.value === order.status;
+      const isOpenOrder = filter.value === "Open orders" && Object.hasOwn(nextStatus, order.status);
+      return showAllOrders || matchesStatus || isOpenOrder;
+    });
     queue.innerHTML = matches.map(order => `<article class="order-card stack">
-      <div class="row wrap"><h3>Order #${order.id}</h3><span class="tag">${esc(order.status)}</span></div>
-      <p class="small">${esc(displayDate(order.placed_at))} · ${esc(order.pickup)}</p>
-      <p>${esc(order.first_name || "Pickup name removed")}</p>
-      <ul>${order.items.map(line => `<li>${line.quantity} × ${esc(line.name)}${lineOptions(line) ? " · " + esc(lineOptions(line)) : ""}</li>`).join("")}</ul>
+      <div class="row wrap"><h3>Order #${order.id}</h3><span class="tag">${escapeHTML(order.status)}</span></div>
+      <p class="small">${escapeHTML(displayDate(order.placed_at))} · ${escapeHTML(order.pickup)}</p>
+      <p>${escapeHTML(order.first_name || "Pickup name removed")}</p>
+      <ul>${order.items.map(line => {
+        const details = lineOptions(line);
+        const optionsText = details ? ` · ${escapeHTML(details)}` : "";
+        return `<li>${line.quantity} × ${escapeHTML(line.name)}${optionsText}</li>`;
+      }).join("")}</ul>
       <div class="row"><strong>${money(order.total)}</strong><span class="small">${order.paid ? "Paid" : "Unpaid"}</span></div>
       ${nextStatus[order.status] ? `<div class="row wrap"><button class="button plum" data-order="${order.id}"
         data-target="${nextStatus[order.status]}">${order.status === "Ready" ? "Mark paid &amp; complete" : "Mark " + nextStatus[order.status].toLowerCase()}</button>
@@ -83,16 +110,18 @@ function renderOrders({ orders, statuses, next_status: nextStatus }) {
     queue.querySelectorAll("[data-order]").forEach(button => {
       button.onclick = async () => {
         const target = button.dataset.target;
-        if ((target === "Cancelled" || target === "Completed") && button.dataset.confirm !== "yes") {
+        const needsConfirmation = target === "Cancelled" || target === "Completed";
+        if (needsConfirmation && button.dataset.confirm !== "yes") {
           button.dataset.confirm = "yes";
           button.textContent = target === "Cancelled" ? "Confirm cancellation" : "Confirm payment received";
           return;
         }
         button.disabled = true;
         try {
-          const updated = await api("/api/staff/status", { id: Number(button.dataset.order), status: target });
-          const position = orders.findIndex(order => order.id === updated.id);
-          orders[position] = updated;
+          const orderId = Number(button.dataset.order);
+          const updated = await api("/api/staff/status", { id: orderId, status: target });
+          const orderIndex = orders.findIndex(order => order.id === updated.id);
+          orders[orderIndex] = updated;
           if (filter.isConnected) updateQueue();
           toast(`Order #${updated.id} · ${updated.status}`);
         } catch (error) {
@@ -116,16 +145,22 @@ function renderInventory() {
     <thead><tr><th scope="col">Item</th><th scope="col">Price</th><th scope="col">Stock</th><th scope="col">Pickup</th><th scope="col">Edit</th></tr></thead>
     <tbody id="inventory-rows"></tbody></table></div>`;
   const search = get("#inventory-search");
+
   function updateInventory() {
     const query = search.value.trim().toLowerCase();
-    const rows = menu.products.filter(item => `${item.name} ${item.category}`.toLowerCase().includes(query));
-    get("#inventory-rows").innerHTML = rows.map(item => `<tr><td><strong>${esc(item.name)}</strong>
-      <p class="small">${esc(item.category)}</p></td><td>${money(item.price)}</td><td>${item.stock}</td>
-      <td>${item.available && item.stock > 0 ? "Available" : "Unavailable"}</td>
-      <td><button class="link-button" type="button" data-item="${item.id}" aria-label="Edit ${esc(item.name)}">Edit</button></td></tr>`).join("")
+    const matchingProducts = menu.products.filter(product =>
+      `${product.name} ${product.category}`.toLowerCase().includes(query)
+    );
+    const rows = matchingProducts.map(product => `<tr><td><strong>${escapeHTML(product.name)}</strong>
+      <p class="small">${escapeHTML(product.category)}</p></td><td>${money(product.price)}</td><td>${product.stock}</td>
+      <td>${product.available && product.stock > 0 ? "Available" : "Unavailable"}</td>
+      <td><button class="link-button" type="button" data-item="${product.id}" aria-label="Edit ${escapeHTML(product.name)}">Edit</button></td></tr>`).join("");
+    get("#inventory-rows").innerHTML = rows
       || '<tr><td colspan="5">No matching menu items.</td></tr>';
     get("#inventory-rows").querySelectorAll("[data-item]").forEach(button => {
-      button.onclick = () => editProduct(menu.products.find(item => item.id === Number(button.dataset.item)));
+      const productId = Number(button.dataset.item);
+      const product = menu.products.find(menuItem => menuItem.id === productId);
+      button.onclick = () => editProduct(product);
     });
   }
   get("#inventory-refresh").onclick = () => renderTab();
@@ -134,10 +169,10 @@ function renderInventory() {
 }
 
 function editProduct(item) {
-  showDialog(`Edit ${item.name}`, `<form class="form-stack" id="product-form">
-    <label>Item name<input name="name" value="${esc(item.name)}" maxlength="80" required></label>
+  showDialog(`Edit ${escapeHTML(item.name)}`, `<form class="form-stack" id="product-form">
+    <label>Item name<input name="name" value="${escapeHTML(item.name)}" maxlength="80" required></label>
     <label>Category<select name="category">${options(menu.categories, item.category)}</select></label>
-    <label>Description<textarea name="description" rows="2" maxlength="160">${esc(item.description)}</textarea></label>
+    <label>Description<textarea name="description" rows="2" maxlength="160">${escapeHTML(item.description)}</textarea></label>
     <div class="fields"><label>Price in dollars<input name="price" inputmode="decimal" value="${item.price ? (item.price / 100).toFixed(2) : ""}" required></label>
     <label>Stock<input type="number" min="0" max="10000" name="stock" value="${item.stock}" required></label></div>
     <label class="inline-check"><input type="checkbox" name="available"${item.available ? " checked" : ""}>Accept pickup orders for this item</label>
@@ -145,15 +180,23 @@ function editProduct(item) {
   const form = get("#product-form");
   form.onsubmit = async event => {
     event.preventDefault();
-    const data = Object.fromEntries(new FormData(form));
-    const price = centsFromInput(data.price.trim());
+    const formData = Object.fromEntries(new FormData(form));
+    const price = centsFromInput(formData.price.trim());
     if (!price || price > 99999) return formError(form, "Enter a price between $0.01 and $999.99.");
+
     const button = form.querySelector("button");
     button.disabled = true;
     try {
-      await api("/api/staff/product", { id: item.id, name: data.name, category: data.category,
-        description: data.description, price, stock: Number(data.stock), available: data.available === "on",
-        previous_stock: item.stock });
+      await api("/api/staff/product", {
+        id: item.id,
+        name: formData.name,
+        category: formData.category,
+        description: formData.description,
+        price,
+        stock: Number(formData.stock),
+        available: formData.available === "on",
+        previous_stock: item.stock
+      });
       get("#dialog").close();
       toast("Menu item saved.");
       await renderTab();
@@ -168,31 +211,41 @@ function editProduct(item) {
 function renderReport(report) {
   const categories = ["All", ...menu.categories];
   const csvLink = "/api/staff/report?" + new URLSearchParams({
-    start: report.start, end: report.end, category: report.category, group: report.group, format: "csv"
+    start: report.start,
+    end: report.end,
+    category: report.category,
+    group: report.group,
+    format: "csv"
   });
-  const salesRows = report.rows.map(row => `<tr><td>${esc(row.name)}</td><td>${row.units}</td><td>${money(row.sales)}</td></tr>`).join("");
+  const salesRows = report.rows.map(row => `<tr>
+    <td>${escapeHTML(row.name)}</td>
+    <td>${row.units}</td>
+    <td>${money(row.sales)}</td>
+  </tr>`).join("");
   get("#staff-content").innerHTML = `<div class="panel stack">
     <div class="row wrap"><div><h2>Sales report</h2><p class="muted">Completed, paid orders. Sales exclude tax.</p></div>
-    <a class="button outline" href="${esc(csvLink)}">Download CSV</a></div>
+    <a class="button outline" href="${escapeHTML(csvLink)}">Download CSV</a></div>
     <form class="filters" id="report-filter">
-      <label>Start date<input type="date" name="start" value="${esc(report.start)}" required></label>
-      <label>End date<input type="date" name="end" value="${esc(report.end)}" required></label>
+      <label>Start date<input type="date" name="start" value="${escapeHTML(report.start)}" required></label>
+      <label>End date<input type="date" name="end" value="${escapeHTML(report.end)}" required></label>
       <label>Category<select name="category">${options(categories, report.category)}</select></label>
       <label>Group by<select name="group">${options(["Product", "Category", "Day"], report.group)}</select></label>
       <button type="submit" class="button plum">Apply filters</button><p class="form-error" role="alert"></p>
     </form>
     <div class="report-cards"><p>Paid orders<strong>${report.orders}</strong></p>
     <p>Items sold<strong>${report.items}</strong></p><p>Net sales<strong>${money(report.sales)}</strong></p></div>
-    <div class="table-wrap"><table><caption>Sales by ${esc(report.group.toLowerCase())}</caption>
-    <thead><tr><th scope="col">${esc(report.group)}</th><th scope="col">Units</th><th scope="col">Sales</th></tr></thead>
+    <div class="table-wrap"><table><caption>Sales by ${escapeHTML(report.group.toLowerCase())}</caption>
+    <thead><tr><th scope="col">${escapeHTML(report.group)}</th><th scope="col">Units</th><th scope="col">Sales</th></tr></thead>
     <tbody>${salesRows || '<tr><td colspan="3">No completed sales for these filters.</td></tr>'}</tbody></table></div>
     </div>`;
   const form = get("#report-filter");
   form.onsubmit = event => {
     event.preventDefault();
-    const filters = Object.fromEntries(new FormData(form));
-    if (filters.start > filters.end) return formError(form, "Choose a start date on or before the end date.");
-    reportFilters = filters;
+    const nextFilters = Object.fromEntries(new FormData(form));
+    if (nextFilters.start > nextFilters.end) {
+      return formError(form, "Choose a start date on or before the end date.");
+    }
+    reportFilters = nextFilters;
     renderTab();
   };
 }
@@ -200,18 +253,23 @@ function renderReport(report) {
 get("#dashboard").querySelector("nav").addEventListener("click", event => {
   const button = event.target.closest("[data-tab]");
   if (!button) return;
+
   tab = button.dataset.tab;
-  get("#dashboard").querySelectorAll("[data-tab]").forEach(control => control.setAttribute("aria-pressed", button === control));
+  get("#dashboard").querySelectorAll("[data-tab]").forEach(control => {
+    control.setAttribute("aria-pressed", button === control);
+  });
   renderTab();
 });
 
 get("#login").onsubmit = async event => {
   event.preventDefault();
+
   const form = event.currentTarget;
   const button = form.querySelector("button");
   button.disabled = true;
   try {
-    await api("/api/staff/login", { passphrase: new FormData(form).get("passphrase") });
+    const passphrase = new FormData(form).get("passphrase");
+    await api("/api/staff/login", { passphrase });
     formError(form, "");
     setSignedIn(true);
     renderTab();
