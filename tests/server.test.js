@@ -15,7 +15,10 @@ async function setup(t, options = {}, directory) {
   server.listen(0, "127.0.0.1");
   await once(server, "listening");
   t.after(async () => {
-    await new Promise((resolve, reject) => server.close(error => error ? reject(error) : resolve()));
+    await new Promise((resolve, reject) => {
+      server.close(error => error ? reject(error) : resolve());
+    });
+
     if (!directory) {
       try {
         rmSync(dataDir, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
@@ -26,41 +29,51 @@ async function setup(t, options = {}, directory) {
   });
 
   async function request(path, body, headers = {}) {
-    const options = { headers };
+    const requestOptions = { headers };
     if (body !== undefined) {
-      options.method = "POST";
-      options.body = JSON.stringify(body);
-      options.headers = { "Content-Type": "application/json", ...headers };
+      requestOptions.method = "POST";
+      requestOptions.body = JSON.stringify(body);
+      requestOptions.headers = { "Content-Type": "application/json", ...headers };
     }
+
     const url = `http://127.0.0.1:${server.address().port}${path}`;
-    const response = await fetch(url, options);
-    const type = response.headers.get("content-type");
-    const data = type?.startsWith("application/json") ? await response.json() : await response.text();
+    const response = await fetch(url, requestOptions);
+    const contentType = response.headers.get("content-type");
+    const data = contentType?.startsWith("application/json")
+      ? await response.json()
+      : await response.text();
     return { status: response.status, headers: response.headers, data };
   }
 
-  async function draft(item = 1, quantity = 1, budget = null, extras = {}) {
-    const data = {
+  async function draft(productId = 1, quantity = 1, budget = null, selections = {}) {
+    const orderDraft = {
       request_key: randomBytes(16).toString("hex"),
       first_name: "Sample",
       pickup: "ASAP",
       budget,
-      items: [{ id: item, quantity, ...extras }]
+      items: [{ id: productId, quantity, ...selections }]
     };
-    const quote = await request("/api/quote", data);
+    const quote = await request("/api/quote", orderDraft);
     assert.equal(quote.status, 200);
-    return { ...data, expected_total: quote.data.total };
+    return { ...orderDraft, expected_total: quote.data.total };
   }
 
-  async function product(id) {
-    return (await request("/api/menu")).data.products.find(item => item.id === id);
+  async function product(productId) {
+    const menu = await request("/api/menu");
+    return menu.data.products.find(menuItem => menuItem.id === productId);
   }
   async function signIn() {
     const result = await request("/api/staff/login", { passphrase: "dino-demo" });
     assert.equal(result.status, 200);
     return { Cookie: result.headers.get("set-cookie").split(";")[0] };
   }
-  return { request, draft, product, signIn, dataDir };
+  return {
+    request,
+    draft,
+    product,
+    signIn,
+    dataDir
+  };
 }
 
 test("home, menu, contact and staff pages load", async t => {
@@ -102,25 +115,43 @@ test("menu contains the verified 36 products, 25 orderable and six toppings", as
   const { request, product } = await setup(t);
   const { data } = await request("/api/menu");
   assert.equal(data.products.length, 36);
-  assert.equal(new Set(data.products.map(item => item.name)).size, 36);
-  assert.equal(data.products.filter(item => item.available && item.stock > 0).length, 25);
+  const productNames = data.products.map(product => product.name);
+  const orderableProducts = data.products.filter(product => product.available && product.stock > 0);
+  assert.equal(new Set(productNames).size, 36);
+  assert.equal(orderableProducts.length, 25);
   assert.equal(Object.keys(data.toppings).length, 6);
-  assert.deepEqual(data.products.filter(item => !item.available).map(item => item.name).sort(), [
+  const unavailableNames = data.products
+    .filter(product => !product.available)
+    .map(product => product.name)
+    .sort();
+  const expectedUnavailableNames = [
     "Mango Slush", "Mango Yakult", "Pumpkin Spice Black Milk Tea", "Pumpkin Spice Cream Croffle",
     "Pumpkin Spice Jasmine Milk Tea", "Pumpkin Spice Thai Milk Tea", "Strawberry Lemon Green Tea",
     "Strawberry Slush", "Strawberry Yakult", "Taro Milk Shake", "Watermelon Slush"
-  ].sort());
-  assert.deepEqual(Array.from([29, 31, 34, 35, 36, 38, 39], id => data.products.some(item => item.id === id)),
-    Array(7).fill(false));
+  ].sort();
+  assert.deepEqual(unavailableNames, expectedUnavailableNames);
+
+  const retiredProducts = [29, 31, 34, 35, 36, 38, 39];
+  const retiredProductIsVisible = retiredProducts.map(id =>
+    data.products.some(product => product.id === id)
+  );
+  assert.deepEqual(retiredProductIsVisible, Array(7).fill(false));
   assert.equal((await product(1)).price, 595);
   assert.equal((await product(37)).price, 499);
 });
 
 test("quote prices, toppings, tax and budget match checkout", async t => {
   const { request, draft, product } = await setup(t);
-  const order = await draft(1, 2, 1500, { size: "Large", toppings: ["Brown sugar boba"], sugar: "Less", ice: "No ice" });
+  const selections = {
+    size: "Large",
+    toppings: ["Brown sugar boba"],
+    sugar: "Less",
+    ice: "No ice"
+  };
+  const order = await draft(1, 2, 1500, selections);
   const { data: quote } = await request("/api/quote", order);
-  assert.deepEqual([quote.subtotal, quote.tax, quote.total, quote.over_budget], [1540, 102, 1642, 142]);
+  const totals = [quote.subtotal, quote.tax, quote.total, quote.over_budget];
+  assert.deepEqual(totals, [1540, 102, 1642, 142]);
   assert.equal((await request("/api/orders", order)).status, 409);
   const confirmed = await request("/api/orders", { ...order, budget: 1700 });
   assert.equal(confirmed.status, 201);
@@ -132,14 +163,25 @@ test("quote prices, toppings, tax and budget match checkout", async t => {
 
 test("invalid input, changed prices and sold-out items are blocked", async t => {
   const { request, draft, product } = await setup(t);
-  for (const [items, status] of [
-    [[{ id: 1, quantity: true }], 400],
-    [[{ id: 1, quantity: 1, ice: [] }], 400],
-    [[{ id: 37, quantity: 1, toppings: ["Oreo"] }], 400],
-    [[{ id: 24, quantity: 1 }], 409],
-    [[{ id: 35, quantity: 1 }], 409],
-    [[{ id: 4, quantity: 1 }, { id: 4, quantity: 2, toppings: ["Oreo"] }], 409]
-  ]) assert.equal((await request("/api/quote", { items })).status, status);
+  const invalidBags = [
+    { items: [{ id: 1, quantity: true }], expectedStatus: 400 },
+    { items: [{ id: 1, quantity: 1, ice: [] }], expectedStatus: 400 },
+    { items: [{ id: 37, quantity: 1, toppings: ["Oreo"] }], expectedStatus: 400 },
+    { items: [{ id: 24, quantity: 1 }], expectedStatus: 409 },
+    { items: [{ id: 35, quantity: 1 }], expectedStatus: 409 },
+    {
+      items: [
+        { id: 4, quantity: 1 },
+        { id: 4, quantity: 2, toppings: ["Oreo"] }
+      ],
+      expectedStatus: 409
+    }
+  ];
+  for (const invalidBag of invalidBags) {
+    const response = await request("/api/quote", { items: invalidBag.items });
+    assert.equal(response.status, invalidBag.expectedStatus);
+  }
+
   const order = await draft();
   assert.equal((await request("/api/orders", { ...order, expected_total: 1 })).status, 409);
   assert.equal((await request("/api/orders", { ...order, first_name: "1234" })).status, 400);
@@ -148,10 +190,14 @@ test("invalid input, changed prices and sold-out items are blocked", async t => 
 
 test("parallel checkouts cannot sell the last two taro teas twice", async t => {
   const { request, draft, product } = await setup(t);
-  const one = await draft(4, 2);
-  const two = await draft(4, 2);
-  const responses = await Promise.all([request("/api/orders", one), request("/api/orders", two)]);
-  assert.deepEqual(responses.map(response => response.status).sort(), [201, 409]);
+  const firstOrder = await draft(4, 2);
+  const secondOrder = await draft(4, 2);
+  const responses = await Promise.all([
+    request("/api/orders", firstOrder),
+    request("/api/orders", secondOrder)
+  ]);
+  const statuses = responses.map(response => response.status).sort();
+  assert.deepEqual(statuses, [201, 409]);
   assert.equal((await product(4)).stock, 0);
 });
 
@@ -173,14 +219,25 @@ test("checkout retries do not reserve stock twice", async t => {
 test("the staff queue and report reflect the same paid order", async t => {
   const { request, draft, signIn } = await setup(t);
   assert.equal((await request("/api/staff/orders")).status, 401);
+
   const staff = await signIn();
   const order = await draft();
   const placed = (await request("/api/orders", order)).data;
-  assert.equal((await request("/api/staff/orders", undefined, staff)).data.orders[0].first_name, "Sample");
-  assert.equal((await request("/api/staff/status", { id: placed.id, status: "Completed" }, staff)).status, 409);
+  const staffOrders = await request("/api/staff/orders", undefined, staff);
+  assert.equal(staffOrders.data.orders[0].first_name, "Sample");
+
+  const skippedStatus = await request(
+    "/api/staff/status",
+    { id: placed.id, status: "Completed" },
+    staff
+  );
+  assert.equal(skippedStatus.status, 409);
+
   for (const status of ["Preparing", "Ready", "Completed"]) {
-    assert.equal((await request("/api/staff/status", { id: placed.id, status }, staff)).data.status, status);
+    const result = await request("/api/staff/status", { id: placed.id, status }, staff);
+    assert.equal(result.data.status, status);
   }
+
   const report = (await request("/api/staff/report?group=Category", undefined, staff)).data;
   assert.deepEqual(report.rows, [{ name: "Milk Tea", units: 1, sales: 595 }]);
   const csv = await request("/api/staff/report?group=Category&format=csv", undefined, staff);
@@ -192,8 +249,8 @@ test("the staff queue and report reflect the same paid order", async t => {
 test("staff can update menu stock and cannot overwrite a stale stock count", async t => {
   const { request, product, signIn } = await setup(t);
   const staff = await signIn();
-  const item = await product(4);
-  const edited = { ...item, previous_stock: 2, stock: 6 };
+  const menuItem = await product(4);
+  const edited = { ...menuItem, previous_stock: 2, stock: 6 };
   assert.equal((await request("/api/staff/product", edited, staff)).status, 200);
   assert.equal((await product(4)).stock, 6);
   assert.equal((await request("/api/staff/product", edited, staff)).status, 409);
@@ -209,8 +266,10 @@ test("opening an existing database preserves orders and hides legacy products", 
 
   const db = new DatabaseSync(join(dataDir, "demo.sqlite3"));
 
-  db.prepare("INSERT INTO products (id, data, stock, available) VALUES (?, ?, ?, ?)")
-    .run(29, JSON.stringify({ source: "Chowbus", name: "Piña Colada" }), 16, 1);
+  const insertLegacyProduct = db.prepare(
+    "INSERT INTO products (id, data, stock, available) VALUES (?, ?, ?, ?)"
+  );
+  insertLegacyProduct.run(29, JSON.stringify({ source: "Chowbus", name: "Piña Colada" }), 16, 1);
 
   db.close();
 

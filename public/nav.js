@@ -1,12 +1,13 @@
-const badge = document.querySelector("#cart-count");
+const cartBadge = document.querySelector("#cart-count");
 
-if (badge) {
+if (cartBadge) {
   try {
-    const cart = JSON.parse(localStorage.getItem("dino-cart") || "[]");
-    badge.textContent = Array.isArray(cart)
-      ? cart.reduce((count, item) => count + (Number(item.quantity) || 0), 0)
+    const savedCart = JSON.parse(localStorage.getItem("dino-cart") || "[]");
+    const itemCount = Array.isArray(savedCart)
+      ? savedCart.reduce((count, item) => count + (Number(item.quantity) || 0), 0)
       : 0;
+    cartBadge.textContent = itemCount;
   } catch {
-    badge.textContent = "0";
+    cartBadge.textContent = "0";
   }
 }

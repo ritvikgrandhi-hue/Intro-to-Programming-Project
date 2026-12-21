@@ -57,7 +57,11 @@ function openDatabase(filename) {
     }
   });
 
-  return { sql, transaction, close: () => db.close() };
+  return {
+    sql,
+    transaction,
+    close: () => db.close()
+  };
 }
 
 module.exports = { openDatabase };

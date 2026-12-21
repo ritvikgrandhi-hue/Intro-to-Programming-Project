@@ -1,20 +1,35 @@
 // Browser helpers shared by the storefront and staff dashboard.
-const dollars = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
+const dollars = new Intl.NumberFormat("en-US", {
+  style: "currency",
+  currency: "USD"
+});
+
 export const money = cents => dollars.format(cents / 100);
 export const get = selector => document.querySelector(selector);
 
 // Display menu names and customer text as text when inserting them into HTML.
 export function escapeHTML(value) {
-  return String(value ?? "").replace(/[&<>"']/g, char => ({
-    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
-  })[char]);
+  const htmlEntities = {
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    '"': "&quot;",
+    "'": "&#39;"
+  };
+
+  return String(value ?? "").replace(/[&<>"']/g, character => htmlEntities[character]);
 }
 
 // Send JSON to the server and pass its error messages back to the form.
 export async function api(path, data) {
-  const response = await fetch(path, data === undefined ? {} : {
-    method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(data)
-  });
+  const requestOptions = data === undefined
+    ? {}
+    : {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(data)
+      };
+  const response = await fetch(path, requestOptions);
   const result = await response.json();
   if (!response.ok) {
     const error = new Error(result.error || "Try again in a moment.");
@@ -25,7 +40,10 @@ export async function api(path, data) {
 }
 
 export function options(values, selected) {
-  return values.map(value => `<option${value === selected ? " selected" : ""}>${escapeHTML(value)}</option>`).join("");
+  return values.map(value => {
+    const selectedAttribute = value === selected ? " selected" : "";
+    return `<option${selectedAttribute}>${escapeHTML(value)}</option>`;
+  }).join("");
 }
 
 // Split dollars and cents to convert the typed amount into a whole number.
@@ -43,6 +61,7 @@ export function showDialog(title, content) {
     <button class="close" type="button" aria-label="Close dialog">×</button>
     </header>${content}</div>`;
   dialog.querySelector(".close").onclick = () => dialog.close();
+
   if (!dialog.open) dialog.showModal();
   dialog.scrollTop = 0;
   get("#dialog-title").focus();
@@ -54,7 +73,9 @@ export function toast(message) {
   notification.textContent = message;
   notification.hidden = false;
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => { notification.hidden = true; }, 3700);
+  toastTimer = setTimeout(() => {
+    notification.hidden = true;
+  }, 3700);
 }
 
 export function formError(form, message) {
@@ -63,15 +84,19 @@ export function formError(form, message) {
 
 export function displayDate(seconds) {
   return new Intl.DateTimeFormat("en-US", {
-    timeZone: "America/New_York", month: "short", day: "numeric", hour: "numeric", minute: "2-digit"
+    timeZone: "America/New_York",
+    month: "short",
+    day: "numeric",
+    hour: "numeric",
+    minute: "2-digit"
   }).format(seconds * 1000) + " ET";
 }
 
 export function lineOptions(line) {
   const notes = [];
   if (line.size === "Large") notes.push("Large");
-  if (line.sugar && line.sugar !== "Regular") notes.push("Sweetness: " + line.sugar);
-  if (line.ice && line.ice !== "Regular") notes.push("Ice: " + line.ice);
+  if (line.sugar && line.sugar !== "Regular") notes.push(`Sweetness: ${line.sugar}`);
+  if (line.ice && line.ice !== "Regular") notes.push(`Ice: ${line.ice}`);
   return [...notes, ...line.toppings].join(" · ");
 }
 

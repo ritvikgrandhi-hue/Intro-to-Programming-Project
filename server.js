@@ -20,11 +20,16 @@ const pages = new Map([
   ["/hero.webp", ["hero.webp", "image/webp"]],
   ["/dino-boba-logo.png", ["dino-boba-logo.png", "image/png"]]
 ]);
-const menuImageIds = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18,
-  19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 30, 32, 33, 37, 40, 41, 42, 43];
+const menuImageIds = [
+  1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18,
+  19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 30, 32, 33, 37, 40, 41, 42, 43
+];
+const pngImageIds = new Set([5, 16, 25, 26, 42]);
 for (const id of menuImageIds) {
-  const extension = [5, 16, 25, 26, 42].includes(id) ? "png" : "jpg";
-  pages.set(`/menu-images/${id}.${extension}`, [`menu-images/${id}.${extension}`, extension === "png" ? "image/png" : "image/jpeg"]);
+  const extension = pngImageIds.has(id) ? "png" : "jpg";
+  const contentType = extension === "png" ? "image/png" : "image/jpeg";
+  const filename = `menu-images/${id}.${extension}`;
+  pages.set(`/${filename}`, [filename, contentType]);
 }
 const maxBodySize = 16 * 1024;
 const utf8 = new TextDecoder("utf-8", { fatal: true });
@@ -44,7 +49,8 @@ function send(request, response, status, body, type, headers = {}) {
 }
 
 function json(request, response, status, data, headers = {}) {
-  send(request, response, status, JSON.stringify(data), "application/json; charset=utf-8", headers);
+  const body = JSON.stringify(data);
+  send(request, response, status, body, "application/json; charset=utf-8", headers);
 }
 
 // Check the request size and JSON before the ordering code sees it.
@@ -99,12 +105,14 @@ function createDinoServer({ dataDir = path.join(__dirname, "data") } = {}) {
     if (route === "GET /api/menu") return json(request, response, 200, store.menu());
     if (route === "POST /api/staff/login") {
       const body = await readJson(request);
-      const entered = createHash("sha256").update(typeof body.passphrase === "string" ? body.passphrase : "").digest();
+      const enteredPassphrase = typeof body.passphrase === "string" ? body.passphrase : "";
+      const entered = createHash("sha256").update(enteredPassphrase).digest();
       if (!timingSafeEqual(entered, passphrase)) throw new OrderError("Staff passphrase is incorrect.", 401);
       const token = randomBytes(32).toString("base64url");
-      sessions.set(token, Date.now() + 8 * 60 * 60 * 1000);
+      const sessionDuration = 8 * 60 * 60 * 1000;
+      sessions.set(token, Date.now() + sessionDuration);
       return json(request, response, 200, { signed_in: true }, {
-        "Set-Cookie": `dino_staff=${token}; Path=/; HttpOnly; SameSite=Strict; Max-Age=${8 * 60 * 60}`
+        "Set-Cookie": `dino_staff=${token}; Path=/; HttpOnly; SameSite=Strict; Max-Age=${sessionDuration / 1000}`
       });
     }
     if (route.startsWith("POST /api/staff/") && route !== "POST /api/staff/login") {
