@@ -18,10 +18,14 @@ const pages = new Map([
   ["/shop.js", ["shop.js", "text/javascript"]],
   ["/staff.js", ["staff.js", "text/javascript"]],
   ["/hero.webp", ["hero.webp", "image/webp"]],
-  ["/dino-boba-logo.png", ["dino-boba-logo.png", "image/png"]],
-  ["/boba-photo.png", ["boba-photo.png", "image/png"]],
-  ["/croffle-photo.jpg", ["croffle-photo.jpg", "image/jpeg"]]
+  ["/dino-boba-logo.png", ["dino-boba-logo.png", "image/png"]]
 ]);
+const menuImageIds = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18,
+  19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 30, 32, 33, 37, 40, 41, 42, 43];
+for (const id of menuImageIds) {
+  const extension = [5, 16, 25, 26, 42].includes(id) ? "png" : "jpg";
+  pages.set(`/menu-images/${id}.${extension}`, [`menu-images/${id}.${extension}`, extension === "png" ? "image/png" : "image/jpeg"]);
+}
 const maxBodySize = 16 * 1024;
 const utf8 = new TextDecoder("utf-8", { fatal: true });
 

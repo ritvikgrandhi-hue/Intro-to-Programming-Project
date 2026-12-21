@@ -245,6 +245,14 @@ h3 {
   border-radius: 8px;
   background: var(--white);
 }
+.search-box svg {
+  flex: 0 0 18px;
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: var(--muted);
+  stroke-width: 1.8;
+}
 .search-box input {
   width: 100%;
   border: 0;
@@ -296,11 +304,11 @@ h3 {
 }
 .product-art {
   display: grid;
-  height: 160px;
+  aspect-ratio: 1;
   place-items: center;
   overflow: hidden;
   border-radius: 8px;
-  background: var(--white);
+  background: linear-gradient(180deg, #aebaf2, #d8d8ff);
 }
 .menu-photo {
   width: 100%;

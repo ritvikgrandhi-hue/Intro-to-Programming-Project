@@ -28,17 +28,17 @@
     <!-- shop.js loads menu cards and connects the filters and search field. -->
     <section class="menu-section container" id="menu" aria-labelledby="menu-title">
       <div class="section-heading">
-        <label class="search-box"><span aria-hidden="true">⌕</span><span class="sr-only">Search the menu</span><input type="search" id="search" placeholder="Search menu" maxlength="80" autocomplete="off"></label>
+        <label class="search-box"><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.8" cy="10.8" r="6.3"></circle><path d="m15.5 15.5 4.2 4.2"></path></svg><span class="sr-only">Search the menu</span><input type="search" id="search" placeholder="Search menu" maxlength="80" autocomplete="off"></label>
       </div>
       <div class="category-list" id="categories" aria-label="Filter by menu category"></div>
       <div class="menu-meta">
-        <p id="results-label" class="muted" role="status">Loading the menu…</p>
+        <p id="results-label" class="muted" role="status">Loading the menuâ€¦</p>
         <label class="sort-label">Sort <select id="sort"><option value="menu">Menu order</option><option value="low">Price: low to high</option><option value="high">Price: high to low</option><option value="name">Name: A to Z</option></select></label>
       </div>
       <div class="menu-grid" id="menu-grid"></div>
     </section>
   </main>
-  <footer class="site-footer"><div class="container"><span>DinoBoba Go · Cranford, New Jersey</span><a href="/staff">Staff sign-in</a></div><p class="container image-credit small muted">Menu photos: <a href="https://commons.wikimedia.org/wiki/File:Bubble_Tea.png">Bubble Tea</a> by Howief, licensed <a href="https://creativecommons.org/licenses/by-sa/3.0/">CC BY-SA 3.0</a>; <a href="https://commons.wikimedia.org/wiki/File:Croffle.jpg">Croffle</a> by Pkccccj, licensed <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>.</p></footer>
+  <footer class="site-footer"><div class="container"><span>DinoBoba Go Â· Cranford, New Jersey</span><a href="/staff">Staff sign-in</a></div><p class="container image-credit small muted">Most menu photos are from <a href="https://pos.chowbus.com/online-ordering/store/dino-bob-cranford/21199">Dino Boba on Chowbus</a>. Five product photos were created to match Dino Boba product references.</p></footer>
   <!-- The storefront reuses this dialog for customization, checkout, tracking and help. -->
   <dialog id="dialog" aria-labelledby="dialog-title"></dialog>
   <div class="toast" id="toast" role="status" hidden></div>

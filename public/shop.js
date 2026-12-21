@@ -34,10 +34,8 @@ async function loadCatalog() {
 }
 
 function productArt(item) {
-  const food = item.modifiers === "food";
-  const image = food ? "/croffle-photo.jpg" : "/boba-photo.png";
-  const label = food ? "Croffle" : "Bubble tea";
-  return `<div class="product-art" aria-hidden="true"><img class="menu-photo" src="${image}" alt="" loading="lazy" title="${label}"></div>`;
+  const extension = [5, 16, 25, 26, 42].includes(item.id) ? "png" : "jpg";
+  return `<div class="product-art" aria-hidden="true"><img class="menu-photo" src="/menu-images/${item.id}.${extension}" alt="" loading="lazy"></div>`;
 }
 
 // Filter and sort the catalog already loaded from the server.
