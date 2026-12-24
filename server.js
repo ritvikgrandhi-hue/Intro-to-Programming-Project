@@ -145,6 +145,8 @@ function createDinoServer({ dataDir = path.join(__dirname, "data") } = {}) {
         return json(request, response, 200, store.quote(body));
       case "POST /api/orders":
         return json(request, response, 201, store.placeOrder(body));
+      case "POST /api/order/track":
+        return json(request, response, 200, store.customerOrder(body.request_key));
       case "POST /api/staff/status":
         return json(request, response, 200, store.staffAction(body));
       case "POST /api/staff/product":

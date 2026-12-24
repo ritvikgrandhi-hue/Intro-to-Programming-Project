@@ -1,4 +1,5 @@
 // Storefront behavior. The browser manages the bag and the server confirms orders.
+// Reading guide: menu, product choices, bag and checkout, receipts, then the menu guide.
 import {
   api,
   centsFromInput,
@@ -15,13 +16,24 @@ import {
   writeLocal
 } from "/shared.js";
 
-// Keep the bag and recent receipt codes when the customer refreshes this browser.
+// Keep the bag and this browser's saved order receipts across refreshes.
 let catalog;
 let category = "All";
 let cart = readLocal("dino-cart", []);
 let budget = readLocal("dino-budget", null);
 // Keep a private key so retrying checkout cannot create a duplicate order.
 let checkoutKey = readLocal("dino-pending", null);
+let savedOrders = readLocal("dino-orders", []);
+if (!Array.isArray(savedOrders)) savedOrders = [];
+const oldLastOrderKey = readLocal("dino-last-order", null);
+let oldOrderWasSaved = false;
+for (const order of savedOrders) {
+  if (order && order.request_key === oldLastOrderKey) oldOrderWasSaved = true;
+}
+if (oldLastOrderKey && !oldOrderWasSaved) {
+  savedOrders.push({ request_key: oldLastOrderKey });
+  writeLocal("dino-orders", savedOrders);
+}
 let cartRevision = 0;
 const featuredProducts = [
   "Signature Black Milk Tea",
@@ -32,8 +44,12 @@ const featuredProducts = [
 const pngProductIds = [5, 16, 25, 26, 42];
 
 function refreshBadge() {
-  get("#cart-count").textContent = cart.reduce((total, line) => total + line.quantity, 0);
+  let itemCount = 0;
+  for (const line of cart) itemCount += line.quantity;
+  get("#cart-count").textContent = itemCount;
 }
+
+// MENU
 
 function updateCart(newCart) {
   cart = newCart;
@@ -47,12 +63,12 @@ function updateCart(newCart) {
 async function loadCatalog() {
   catalog = await api("/api/menu");
   const categoryNames = ["All", ...catalog.categories];
-
-  get("#categories").innerHTML = categoryNames.map(name => {
+  let categoryButtons = "";
+  for (const name of categoryNames) {
     const isSelected = name === category;
-
-    return `<button type="button" aria-pressed="${isSelected}" data-category="${escapeHTML(name)}">${escapeHTML(name)}</button>`;
-  }).join("");
+    categoryButtons += `<button type="button" aria-pressed="${isSelected}" data-category="${escapeHTML(name)}">${escapeHTML(name)}</button>`;
+  }
+  get("#categories").innerHTML = categoryButtons;
 
   renderMenu();
 }
@@ -87,46 +103,57 @@ function renderProductCard(product) {
   </article>`;
 }
 
-// Filter and sort the catalog already loaded from the server.
+// Show products that match the search and selected category.
 function renderMenu() {
   if (!catalog) return;
   const searchText = get("#search").value.trim().toLowerCase();
   const sortOrder = get("#sort").value;
-  const results = catalog.products.filter(product => {
+  const results = [];
+
+  for (const product of catalog.products) {
     const matchesCategory = category === "All" || product.category === category;
     const searchableText = `${product.name} ${product.description} ${product.category}`.toLowerCase();
-
-    return matchesCategory && searchableText.includes(searchText);
-  });
-
-  if (sortOrder === "low") {
-    results.sort((first, second) => first.price - second.price);
-  } else if (sortOrder === "high") {
-    results.sort((first, second) => second.price - first.price);
-  } else if (sortOrder === "name") {
-    results.sort((first, second) => first.name.localeCompare(second.name));
-  } else if (sortOrder === "menu" && category === "All") {
-    const menuRank = product => {
-      const featuredIndex = featuredProducts.indexOf(product.name);
-      return featuredIndex === -1 ? featuredProducts.length : featuredIndex;
-    };
-
-    results.sort((first, second) => menuRank(first) - menuRank(second));
+    if (matchesCategory && searchableText.includes(searchText)) results.push(product);
   }
 
-  const availableCount = results.filter(product => product.available && product.stock > 0).length;
+  if (sortOrder === "low") {
+    results.sort((a, b) => a.price - b.price);
+  } else if (sortOrder === "high") {
+    results.sort((a, b) => b.price - a.price);
+  } else if (sortOrder === "name") {
+    results.sort((a, b) => a.name.localeCompare(b.name));
+  } else if (sortOrder === "menu" && category === "All") {
+    results.sort((a, b) => menuPosition(a) - menuPosition(b));
+  }
+
+  let availableCount = 0;
+  for (const product of results) {
+    if (product.available && product.stock > 0) availableCount += 1;
+  }
   const resultCount = `${results.length} ${results.length === 1 ? "item" : "items"}`;
   get("#results-label").textContent = availableCount === results.length
     ? resultCount
     : `${resultCount} · ${availableCount} available`;
 
-  const cards = results.map(renderProductCard).join("");
+  let cards = "";
+  for (const product of results) cards += renderProductCard(product);
   get("#menu-grid").innerHTML = cards || '<p class="empty-panel">No matches. Try a different search or category.</p>';
 }
 
-function getProduct(productId) {
-  return catalog.products.find(product => product.id === productId);
+// Keep the four featured drinks first when showing the full menu.
+function menuPosition(product) {
+  const position = featuredProducts.indexOf(product.name);
+  return position === -1 ? featuredProducts.length : position;
 }
+
+function getProduct(productId) {
+  for (const product of catalog.products) {
+    if (product.id === productId) return product;
+  }
+  return undefined;
+}
+
+// PRODUCT CUSTOMIZATION
 
 // Use the same form when adding a drink or editing an existing bag line.
 function customizeProduct(productId, cartIndex = null) {
@@ -135,14 +162,14 @@ function customizeProduct(productId, cartIndex = null) {
 
   const existingLine = cartIndex === null ? {} : cart[cartIndex];
   const isFood = product.modifiers === "food";
-  const toppingOptions = Object.entries(catalog.toppings).map(([name, price]) => {
+  let toppingOptions = "";
+  for (const [name, price] of Object.entries(catalog.toppings)) {
     const isChecked = existingLine.toppings?.includes(name) ? " checked" : "";
-
-    return `<label>
+    toppingOptions += `<label>
       <input type="checkbox" name="topping" value="${escapeHTML(name)}"${isChecked}>
       ${escapeHTML(name)} +${money(price)}
     </label>`;
-  }).join("");
+  }
 
   const sizeOptions = product.large
     ? `<label>Size
@@ -214,10 +241,13 @@ function customizeProduct(productId, cartIndex = null) {
   form.onsubmit = event => {
     event.preventDefault();
     const line = readFormLine();
-    const otherLines = cart.filter((_, index) => index !== cartIndex);
-    const reservedQuantity = otherLines
-      .filter(otherLine => otherLine.id === productId)
-      .reduce((total, otherLine) => total + otherLine.quantity, 0);
+    const otherLines = [];
+    let reservedQuantity = 0;
+    for (let index = 0; index < cart.length; index += 1) {
+      if (index === cartIndex) continue;
+      otherLines.push(cart[index]);
+      if (cart[index].id === productId) reservedQuantity += cart[index].quantity;
+    }
 
     if (line.toppings.length > 3) return formError(form, "Choose up to three toppings per drink.");
 
@@ -226,7 +256,8 @@ function customizeProduct(productId, cartIndex = null) {
       return formError(form, `There are ${remaining} more available for this bag.`);
     }
 
-    const totalQuantity = otherLines.reduce((total, otherLine) => total + otherLine.quantity, line.quantity);
+    let totalQuantity = line.quantity;
+    for (const otherLine of otherLines) totalQuantity += otherLine.quantity;
     if (otherLines.length >= 20 || totalQuantity > 30) {
       return formError(form, "Your bag can hold up to 20 lines and 30 total items.");
     }
@@ -236,27 +267,33 @@ function customizeProduct(productId, cartIndex = null) {
       get("#dialog").close();
       toast(`Added ${product.name} to your bag.`);
     } else {
-      updateCart(cart.map((oldLine, index) => index === cartIndex ? line : oldLine));
+      const updatedCart = [];
+      for (let index = 0; index < cart.length; index += 1) {
+        updatedCart.push(index === cartIndex ? line : cart[index]);
+      }
+      updateCart(updatedCart);
       openBag();
     }
   };
 }
 
 function getUnitPrice(product, line) {
-  const size = line.size === "Large" ? catalog.large_price : 0;
-  const toppingCost = line.toppings.reduce((total, topping) => {
-    return total + (catalog.toppings[topping] || 0);
-  }, 0);
-
-  return (product?.price || 0) + size + toppingCost;
+  let price = product ? product.price : 0;
+  if (line.size === "Large") price += catalog.large_price;
+  for (const topping of line.toppings) {
+    price += catalog.toppings[topping] || 0;
+  }
+  return price;
 }
 
 // Show an instant estimate while the customer edits the bag.
 function getEstimatedTotals() {
-  const subtotal = cart.reduce((total, line) => {
+  let subtotal = 0;
+  for (const line of cart) {
     const product = getProduct(line.id);
-    return total + getUnitPrice(product, line) * line.quantity;
-  }, 0);
+    const lineTotal = getUnitPrice(product, line) * line.quantity;
+    subtotal += lineTotal;
+  }
   const tax = Math.floor((subtotal * catalog.tax + 50000) / 100000);
 
   return { subtotal, tax, total: subtotal + tax };
@@ -273,6 +310,8 @@ function renderTotals(receipt) {
       <span>${money(receipt.total)}</span>
     </div>`;
 }
+
+// BAG AND CHECKOUT
 
 function renderBagLine(line, index) {
   const product = getProduct(line.id);
@@ -302,7 +341,10 @@ function openBag() {
     showDialog("Your bag", '<p>Your bag is empty. Add a drink or a croffle to get started.</p>');
     return;
   }
-  const bagLines = cart.map(renderBagLine).join("");
+  let bagLines = "";
+  for (let index = 0; index < cart.length; index += 1) {
+    bagLines += renderBagLine(cart[index], index);
+  }
   const currentBudget = budget ? (budget / 100).toFixed(2) : "";
 
   showDialog("Your bag", `<div class="stack">
@@ -353,7 +395,11 @@ function openBag() {
   get("#dialog").querySelectorAll("[data-remove]").forEach(button => {
     button.onclick = () => {
       const cartIndex = Number(button.dataset.remove);
-      updateCart(cart.filter((_, index) => index !== cartIndex));
+      const updatedCart = [];
+      for (let index = 0; index < cart.length; index += 1) {
+        if (index !== cartIndex) updatedCart.push(cart[index]);
+      }
+      updateCart(updatedCart);
       openBag();
     };
   });
@@ -400,6 +446,13 @@ function openBag() {
 }
 
 function openCheckout(quote) {
+  let orderLines = "";
+  for (const line of quote.items) {
+    const choices = lineOptions(line);
+    const safeChoices = choices ? ` · ${escapeHTML(choices)}` : "";
+    orderLines += `<li>${line.quantity} × ${escapeHTML(line.name)}${safeChoices}</li>`;
+  }
+
   showDialog("Pickup details", `<form id="checkout" class="form-stack">
     <p class="muted">Pickup at 16 North Avenue West, Cranford. Pay at pickup.</p>
     <label>Sample pickup name
@@ -408,14 +461,7 @@ function openCheckout(quote) {
     <label>Pickup time
       <select name="pickup">${options(catalog.pickup)}</select>
     </label>
-    <ul>
-      ${quote.items.map(line => {
-        const choices = lineOptions(line);
-        const safeChoices = choices ? ` · ${escapeHTML(choices)}` : "";
-
-        return `<li>${line.quantity} × ${escapeHTML(line.name)}${safeChoices}</li>`;
-      }).join("")}
-    </ul>
+    <ul>${orderLines}</ul>
     <div>${renderTotals(quote)}</div>
     <p class="form-error" role="alert"></p>
     <div class="row wrap">
@@ -459,10 +505,19 @@ function openCheckout(quote) {
         expected_total: quote.total
       });
 
+      const placedOrderKey = checkoutKey;
+      const ordersWithoutDuplicate = [];
+      for (const saved of savedOrders) {
+        if (saved && saved.request_key !== placedOrderKey) ordersWithoutDuplicate.push(saved);
+      }
+      savedOrders = ordersWithoutDuplicate;
+      savedOrders.push({ id: order.id, request_key: placedOrderKey });
+      writeLocal("dino-orders", savedOrders);
+      get("#track-order").hidden = false;
       updateCart([]);
       budget = null;
       writeLocal("dino-budget", budget);
-      showReceipt(order);
+      showReceipt(order, placedOrderKey);
       loadCatalog().catch(() => {});
     } catch (error) {
       formError(form, error.message);
@@ -476,7 +531,21 @@ function openCheckout(quote) {
   };
 }
 
-function showReceipt(order) {
+function showReceipt(order, requestKey = null) {
+  let receiptLines = "";
+  for (const line of order.items) {
+    const choices = lineOptions(line);
+    let optionsText = "";
+    if (choices) optionsText = `<p class="small">${escapeHTML(choices)}</p>`;
+    receiptLines += `<li>
+      <div class="row">
+        <span>${line.quantity} × ${escapeHTML(line.name)}</span>
+        <strong>${money(line.line_total)}</strong>
+      </div>
+      ${optionsText}
+    </li>`;
+  }
+
   showDialog("Order received", `<div class="stack">
     <div class="row">
       <strong>Pickup order #${order.id}</strong>
@@ -491,19 +560,7 @@ function showReceipt(order) {
     <p>16 North Avenue West, Cranford, NJ</p>
 
     <h3>Order details</h3>
-    <ul>
-      ${order.items.map(line => `
-        <li>
-          <div class="row">
-            <span>${line.quantity} × ${escapeHTML(line.name)}</span>
-            <strong>${money(line.line_total)}</strong>
-          </div>
-          ${lineOptions(line)
-            ? `<p class="small">${escapeHTML(lineOptions(line))}</p>`
-            : ""}
-        </li>
-      `).join("")}
-    </ul>
+    <ul>${receiptLines}</ul>
 
     <div>${renderTotals(order)}</div>
 
@@ -514,9 +571,57 @@ function showReceipt(order) {
     <button type="button" class="button plum" id="receipt-done">
       Done
     </button>
+    <button type="button" class="button outline" id="receipt-orders">My orders</button>
+    ${requestKey ? '<button type="button" class="button outline" id="receipt-refresh">Refresh status</button>' : ""}
   </div>`);
 
   get("#receipt-done").onclick = () => get("#dialog").close();
+  get("#receipt-orders").onclick = openMyOrders;
+  if (requestKey) {
+    get("#receipt-refresh").onclick = async () => {
+      try {
+        showReceipt(await api("/api/order/track", { request_key: requestKey }), requestKey);
+      } catch (error) {
+        toast(error.message);
+      }
+    };
+  }
+}
+
+// SAVED ORDERS
+
+async function openMyOrders() {
+  if (!savedOrders.length) return;
+  try {
+    const results = [];
+    for (const saved of savedOrders) {
+      const order = await api("/api/order/track", { request_key: saved.request_key });
+      results.push({ request_key: saved.request_key, order });
+    }
+    results.sort((a, b) => b.order.placed_at - a.order.placed_at);
+    let orderCards = "";
+    for (let index = 0; index < results.length; index += 1) {
+      const order = results[index].order;
+      orderCards += `<article class="order-card stack">
+        <div class="row"><strong>Order #${order.id}</strong><span class="tag">${escapeHTML(order.status)}</span></div>
+        <p>${escapeHTML(displayDate(order.placed_at))} · ${escapeHTML(order.pickup)}</p>
+        <strong>${money(order.total)}</strong>
+        <button type="button" class="button outline" data-saved-order="${index}">View receipt</button>
+      </article>`;
+    }
+    showDialog("My orders", `<div class="stack">
+      <p>Orders saved on this device.</p>
+      ${orderCards}
+    </div>`);
+    get("#dialog").querySelectorAll("[data-saved-order]").forEach(button => {
+      button.onclick = () => {
+        const selectedOrder = results[Number(button.dataset.savedOrder)];
+        showReceipt(selectedOrder.order, selectedOrder.request_key);
+      };
+    });
+  } catch (error) {
+    toast(error.message);
+  }
 }
 
 const helpPrompts = [
@@ -526,20 +631,31 @@ const helpPrompts = [
   "Can I cancel my order?"
 ];
 
+// MENU GUIDE
+
 // Answer common pickup questions and suggest in-stock items for budget questions.
 function answerQuestion(question) {
   const query = question.toLowerCase().replaceAll("’", "'");
+  // Find a number after phrases like "under $8" or "budget 8".
   const priceMatch = query.match(/(?:\$\s*|under\s+|budget\s*(?:of\s*)?|less than\s+)(\d+(?:\.\d{1,2})?)/);
   if (priceMatch && catalog) {
     const budgetLimit = centsFromInput(priceMatch[1]);
-    const requestedCategory = catalog.categories.find(name => query.includes(name.toLowerCase()));
-    const availableProducts = catalog.products.filter(product => {
-      const matchesCategory = !requestedCategory || product.category === requestedCategory;
-      const isAvailable = product.available && product.stock > 0;
-      const tax = Math.floor((product.price * catalog.tax + 50000) / 100000);
+    let requestedCategory = "";
+    for (const name of catalog.categories) {
+      if (query.includes(name.toLowerCase())) {
+        requestedCategory = name;
+        break;
+      }
+    }
 
-      return matchesCategory && isAvailable && product.price + tax <= budgetLimit;
-    });
+    const availableProducts = [];
+    for (const product of catalog.products) {
+      const matchesCategory = !requestedCategory || product.category === requestedCategory;
+      const isInStock = product.available && product.stock > 0;
+      const tax = Math.floor((product.price * catalog.tax + 50000) / 100000);
+      const fitsBudget = product.price + tax <= budgetLimit;
+      if (matchesCategory && isInStock && fitsBudget) availableProducts.push(product);
+    }
 
     availableProducts.sort((first, second) => first.price - second.price);
 
@@ -547,12 +663,16 @@ function answerQuestion(question) {
       return "There are no matching items within that budget. Try a higher amount or another category.";
     }
 
-    const suggestions = availableProducts.slice(0, 5).map(product => {
+    let suggestions = "";
+    const suggestionCount = Math.min(availableProducts.length, 5);
+    for (let index = 0; index < suggestionCount; index += 1) {
+      const product = availableProducts[index];
       const tax = Math.floor((product.price * catalog.tax + 50000) / 100000);
-      return `${product.name} (${money(product.price + tax)})`;
-    });
+      if (index > 0) suggestions += ", ";
+      suggestions += `${product.name} (${money(product.price + tax)})`;
+    }
 
-    return `Options within that budget, including tax before toppings: ${suggestions.join(", ")}.`;
+    return `Options within that budget, including tax before toppings: ${suggestions}.`;
   }
   if (/cancel|track|status|already placed|my order/.test(query)) {
     return "For questions about an existing order, contact Dino Boba directly.";
@@ -576,7 +696,15 @@ function answerQuestion(question) {
     return "Sold-out items stay visible in the menu. Your bag and final order also check the available quantity.";
   }
 
-  const product = catalog?.products.find(item => query.includes(item.name.toLowerCase()));
+  let product;
+  if (catalog) {
+    for (const item of catalog.products) {
+      if (query.includes(item.name.toLowerCase())) {
+        product = item;
+        break;
+      }
+    }
+  }
   if (product) {
     const availability = product.available && product.stock
       ? "It is available for pickup."
@@ -589,12 +717,12 @@ function answerQuestion(question) {
 }
 
 function openHelp() {
+  let promptButtons = "";
+  for (const prompt of helpPrompts) {
+    promptButtons += `<button type="button" class="button subtle" data-question="${escapeHTML(prompt)}">${escapeHTML(prompt)}</button>`;
+  }
   showDialog("Ask the menu guide", `<form class="form-stack" id="help-form">
-    <div class="chips">
-      ${helpPrompts.map(prompt => `
-        <button type="button" class="button subtle" data-question="${escapeHTML(prompt)}">${escapeHTML(prompt)}</button>
-      `).join("")}
-    </div>
+    <div class="chips">${promptButtons}</div>
     <label>Your question
       <input name="question" placeholder="e.g. Do you have drinks under $7?" maxlength="150" required>
     </label>
@@ -635,6 +763,8 @@ get("#menu-grid").addEventListener("click", event => {
 get("#search").addEventListener("input", renderMenu);
 get("#sort").addEventListener("change", renderMenu);
 get("#open-cart").onclick = openBag;
+get("#track-order").hidden = !savedOrders.length;
+get("#track-order").onclick = openMyOrders;
 
 refreshBadge();
 loadCatalog().catch(() => {

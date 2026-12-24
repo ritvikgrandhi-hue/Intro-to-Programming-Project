@@ -272,6 +272,14 @@ class Store {
     });
   }
 
+  // Customers can retrieve their own order with the private key from checkout.
+  customerOrder(requestKey) {
+    const ticket = ticketFor(requestKey);
+    const order = this.sql("SELECT * FROM orders WHERE ticket = ?").get(ticket);
+    if (!order) throw new OrderError("Order not found.", 404);
+    return orderSummary(order);
+  }
+
   // Return reserved stock on cancellation or record payment when staff complete an order.
   changeStatus(order, status) {
     if (status === "Cancelled" && nextStatus.has(order.status)) {
