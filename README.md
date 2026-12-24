@@ -1,51 +1,157 @@
 # DinoBoba Go
 
-DinoBoba Go is a local pickup-ordering program for a bubble tea shop. It demonstrates the FBLA Introduction to Programming topic, **Local Business Digital Ordering System**. Customers can browse and customize drinks, check stock and prices, set a budget, place an order, and track it. Staff can update orders and inventory and create a filtered sales report.
+DinoBoba Go is a digital pickup-ordering system for a local bubble tea business in Cranford, New Jersey.
+
+Customers can browse the menu, customize drinks, check availability, calculate prices, set a budget, place pickup orders, and track or cancel eligible orders. Staff can manage the pickup queue, update menu items and inventory, and review sales reports and customer feedback.
 
 ## Run the program
 
-Use Node.js 24. In the project folder, run:
+**Requirements:** Node.js
+1. Open the project folder in VS Code.
+2. Open **Terminal → New Terminal**.
+3. Run:
 
-```bash
-node server.js
-```
+   ```bash
+   node server.js
+   ```
 
-Open <http://localhost:8000> for the introduction, then choose **Browse the Menu**. Open <http://localhost:8000/staff> and sign in with the demo passphrase `dino-demo` for the staff dashboard. The site runs on this computer and saves orders and inventory in `data/demo.sqlite3`.
+4. Open [http://localhost:8000](http://localhost:8000) to access the customer storefront.
+5. Open [http://localhost:8000/staff](http://localhost:8000/staff) to access the staff dashboard.
 
-## Demonstrate the program
+The local demo staff passphrase is `dino-demo`.
 
-1. Start on the introduction page, open the menu, and notice that sold-out drinks are still visible.
-2. Customize Taro Milk Tea and try to order 3. A fresh demo starts with 2, so the program rejects the request.
-3. Add a large Signature Black Milk Tea with brown sugar boba. Enter a budget of `$8.00`; the program explains that the total is over budget.
-4. Open **Ask the menu guide** and ask what milk tea is under $8. It uses current stock and prices to answer.
-5. Place an order, then open Staff and move it through **Preparing**, **Ready**, and **Completed**.
-6. Open **Sales report**, filter by today's date and Milk Tea, and compare the Product and Category groupings. Download the filtered report as CSV.
-7. Open **Contact** to fill out a message. The form opens an email draft for the customer to review and send.
+To stop the server, press `Control+C` in the terminal.
 
-## How it is organized
+The demo database is stored in `data/demo.sqlite3`. The program creates the database and its tables when it starts.
+
+## Customer features
+
+| Feature | Description |
+|---|---|
+| Menu browsing | Browse drinks and croffles, search by name, filter by category, and sort by price or name. Sold-out products remain visible. |
+| Customization | Select available drink sizes, sweetness levels, ice levels, and up to three toppings per drink. |
+| Shopping bag | Add products, adjust quantities, remove items, and review the order before checkout. |
+| Price calculation | View item prices, customization charges, sales tax, and the final total. Prices and tax calculations use whole cents. |
+| Budget validation | Enter a budget and see how much the order exceeds it, if applicable. |
+| Inventory validation | The system checks product availability and stock before accepting an order. |
+| Pickup checkout | Enter pickup details, choose a pickup time, and confirm the order. |
+| Order tracking | Use the access code on the receipt or a recent order saved in the browser to retrieve order status. |
+| Order cancellation | Customers can cancel an order while its status is still **Received**. |
+| Menu guide | Ask questions about pickup, customization, tracking, delivery, and available products within a budget. The guide uses predefined rules and current menu data; it is not an AI chatbot. |
+## Staff features
+
+The staff dashboard is available at `/staff`.
+
+| Feature | Description |
+|---|---|
+| Staff sign-in | Authenticate with the staff passphrase before accessing dashboard functions. |
+| Order queue | View orders, filter by status, and refresh the queue. |
+| Order management | Move orders through **Received**, **Preparing**, **Ready**, and **Completed**. Staff can also cancel orders. |
+| Payment tracking | Mark an order completed after payment is received at pickup. |
+| Inventory management | Search menu items, edit prices and stock, change availability, and add menu items. |
+| Sales reports | Filter completed, paid orders by date range and product category. |
+| Report grouping | Group sales by product, category, or day. |
+| Feedback reports | Review customer ratings, topics, comments, and rating counts over a selected date range. |
+
+## Project organization
 
 | File | Purpose |
-| --- | --- |
-| `menu.js` | Menu items, categories and customization choices |
-| `server.js` | Serves the pages and connects browser requests to the program |
-| `store.js` | Validates orders, calculates totals, updates stock and builds sales reports |
-| `database.js` | Creates SQLite tables and loads starting inventory |
-| `public/index.html`, `public/menu.html`, `public/contact.html` | Introduction, ordering menu and contact form |
-| `public/shop.js`, `public/contact.js`, `public/nav.js` | Customer ordering, tracking, menu guide, contact form and shared bag count |
-| `public/staff.html`, `public/staff.js` | Staff order queue, inventory and sales report |
-| `public/shared.js`, `public/styles.css` | Shared browser helpers and page styling |
-| `tests/server.test.js` | Automated checks for the HTTP server and ordering rules |
+|---|---|
+| `menu.js` | Defines menu products, categories, prices, availability, toppings, sweetness levels, and ice options. |
+| `server.js` | Creates the HTTP server, serves browser files, handles requests, authenticates staff, and routes API calls. |
+| `store.js` | Implements order validation, customization pricing, inventory updates, order tracking, staff actions, feedback, and sales reporting. |
+| `database.js` | Creates SQLite tables, prepares reusable SQL statements, manages transactions, and initializes inventory. |
+| `public/index.html` | Defines the customer storefront structure. |
+| `public/shop.js` | Implements menu browsing, customization, the shopping bag, checkout, order tracking, the menu guide, and customer feedback. |
+| `public/staff.html` | Defines the staff dashboard structure. |
+| `public/staff.js` | Implements staff sign-in, order management, inventory editing, sales reports, and feedback review. |
+| `public/shared.js` | Provides reusable browser functions for API requests, input conversion, formatting, dialogs, and browser storage. |
+| `public/styles.css` | Contains the website's layout, styling, responsive design, and visual elements. |
+| `public/hero.webp` | Contains the generated hero illustration displayed on the storefront. |
+| `tests/server.test.js` | Runs automated tests against the HTTP server, ordering rules, inventory, reports, and other application behavior. |
 
-The program uses arrays for menu choices and order lines, maps for grouping report results, functions for each task, conditionals for validation and order rules, loops to process menu items and orders, and SQLite to save inventory and orders between runs. Prices and tax use whole cents. The server checks every submitted order, so browser changes cannot bypass stock, budget or input rules.
+## How the program works
 
-The automated checks can be run with `node --test`.
+### Data structures and programming concepts
 
-## Templates, libraries and sources
+The project uses several programming concepts throughout its implementation:
 
-- **Templates:** Custom HTML and CSS in `public/`; no third-party templates.
-- **Libraries:** Node.js built-ins `node:http`, `node:crypto`, `node:fs`, `node:fs/promises`, `node:path`, and `node:sqlite`. The browser uses the Fetch API, local storage, and the native HTML dialog.
-- **FBLA criteria:** [Introduction to Programming guidelines](https://greektrack-fbla-public.s3.us-east-1.amazonaws.com/files/1/High%20School%20Competitive%20Events%20Resources/Individual%20Guidelines/Presentation%20Events/Introduction-to-Programming.pdf).
-- **Menu reference:** [Dino Boba pickup menu on Chowbus](https://pos.chowbus.com/online-ordering/store/dino-bob-cranford/21199).
-- **Sales tax reference:** [New Jersey Division of Taxation](https://nj.gov/treasury/taxation/salestax.shtml).
-- **Location link:** [Google Maps](https://www.google.com/maps/search/?api=1&query=16+North+Avenue+West+Cranford+NJ+07016).
-- **Artwork and initial code:** The boba illustration and initial website/code draft were generated with OpenAI ChatGPT. Menu facts and prices were checked against the cited pickup menu.
+- **Arrays:** Store menu products, categories, toppings, and individual order lines.
+- **Maps:** Organize product lookups, track requested quantities during checkout, and group sales report results.
+- **Functions:** Separate tasks such as pricing, validation, database operations, and request handling into reusable sections.
+- **Conditionals:** Check product availability, validate customer input, enforce order rules, and determine order status.
+- **Loops:** Process menu products, order lines, inventory records, and report results.
+- **SQLite:** Stores products, inventory, orders, feedback, staff sessions, and request limits between application runs.
+
+### Order pricing and validation
+
+When a customer requests a price quote, `server.js` sends the request to `Store.quote()` in `store.js`.
+
+The quote process:
+
+1. Checks that the submitted order contains valid items.
+2. Looks up each product using its product ID.
+3. Checks product availability and stock.
+4. Adds together quantities for the same product, even when the customer selected different customizations.
+5. Validates sizes, sweetness, ice levels, and toppings.
+6. Calculates each order line and the subtotal.
+7. Calculates sales tax and the final total.
+8. Checks the total against the customer's budget.
+
+### Database structure
+
+The application uses SQLite through Node.js's built-in `node:sqlite` module.
+
+| Table | Information stored |
+|---|---|
+| `products` | Product information, stock quantities, and availability. |
+| `orders` | Order access-code hashes, pickup details, status, timestamps, and receipts. |
+| `feedback` | Customer ratings, topics, comments, and submission dates. |
+| `staff_sessions` | Hashed staff session tokens and expiration times. |
+| `rate_limits` | Request counts and expiration times used to limit repeated requests. |
+
+### Sales reports
+
+The reporting system processes completed orders and groups receipt line totals according to the selected option:
+
+- **Product:** Groups sales by individual menu item.
+- **Category:** Groups sales by menu category.
+- **Day:** Groups sales by date.
+
+Reports can be filtered by date range and category. The same filters are used when exporting the report to CSV.
+
+Customer feedback is also summarized by date range, with rating counts and individual responses displayed separately.
+
+## Templates, libraries, and external resources
+
+### Templates and libraries
+
+| Type | Resources |
+|---|---|
+| Templates | Custom HTML and CSS written for the project. No third-party website templates are used. |
+| Server libraries | Node.js built-in modules: `node:http`, `node:crypto`, `node:fs`, `node:fs/promises`, `node:path`, and `node:sqlite`. |
+| Test libraries | Node.js built-in modules: `node:test`, `node:assert/strict`, `node:events`, and `node:os`. |
+| Browser features | Fetch API, browser local storage, native HTML dialogs, and JavaScript internationalization features. |
+| Database | SQLite through Node.js's built-in `node:sqlite` module. |
+
+Official documentation:
+
+- [Node.js 24 documentation](https://nodejs.org/docs/latest-v24.x/api/)
+- [Node.js test runner](https://nodejs.org/docs/latest-v24.x/api/test.html)
+- [SQLite documentation](https://www.sqlite.org/docs.html)
+
+### External information and references
+
+- **Menu information and base prices:** [Dino Boba's Cranford pickup menu on Chowbus](https://pos.chowbus.com/online-ordering/store/dino-bob-cranford/21199)
+- **Additional delivery reference:** [Dino Boba on Uber Eats](https://www.ubereats.com/store/dino-boba/W8ya1qkIWbK3b9wg8WMFjQ)
+- **Business location:** [Dino Boba on Google Maps](https://www.google.com/maps/search/?api=1&query=16+North+Avenue+West+Cranford+NJ+07016)
+
+### Branding and attribution
+
+DinoBoba Go is an independent student project created for educational and demonstration purposes. It is not an official Dino Boba website or ordering service, and it is not sponsored or endorsed by Dino Boba.
+
+The name **Dino Boba** is used to identify the local business whose publicly available menu and business information informed this project. The business name, its branding, and any official logos remain the property of their respective owner(s), and they gave us explicit permission .
+
+The menu names, product information, and base prices are referenced from the publicly available pickup menu linked above. They are included for educational demonstration and may change over time.
+
+**AI-generated artwork:** OpenAI ChatGPT was used to generate missing boba illustrations.
