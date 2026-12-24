@@ -6,45 +6,38 @@ Customers can browse the menu, customize drinks, check availability, calculate p
 
 ## Run the program
 
-**Requirements:** Node.js
 1. Open the project folder in VS Code.
 2. Open **Terminal → New Terminal**.
 3. Run:
 
-   ```bash
+   ```
    node server.js
    ```
 
-4. Open [http://localhost:8000](http://localhost:8000) to access the customer storefront.
-5. Open [http://localhost:8000/staff](http://localhost:8000/staff) to access the staff dashboard.
+4. Open [http://localhost:8000](http://localhost:8000)
 
 The local demo staff passphrase is `dino-demo`.
 
 To stop the server, press `Control+C` in the terminal.
 
-The demo database is stored in `data/demo.sqlite3`. The program creates the database and its tables when it starts.
 
 ## Customer features
 
-| Feature | Description |
-|---|---|
-| Menu browsing | Browse drinks and croffles, search by name, filter by category, and sort by price or name. Sold-out products remain visible. |
-| Customization | Select available drink sizes, sweetness levels, ice levels, and up to three toppings per drink. |
-| Shopping bag | Add products, adjust quantities, remove items, and review the order before checkout. |
-| Price calculation | View item prices, customization charges, sales tax, and the final total. Prices and tax calculations use whole cents. |
-| Budget validation | Enter a budget and see how much the order exceeds it, if applicable. |
-| Inventory validation | The system checks product availability and stock before accepting an order. |
-| Pickup checkout | Enter pickup details, choose a pickup time, and confirm the order. |
-| Order tracking | Use the access code on the receipt or a recent order saved in the browser to retrieve order status. |
-| Order cancellation | Customers can cancel an order while its status is still **Received**. |
-| Menu guide | Ask questions about pickup, customization, tracking, delivery, and available products within a budget. The guide uses predefined rules and current menu data; it is not an AI chatbot. |
+- Menu browsing: Browse menu items, search by name, filter by category, and sort by price or name. Sold-out products remain visible.
+- Customization: Select available drink sizes, sweetness levels, ice levels, and up to three toppings per drink.
+- Shopping bag: Add products, adjust quantities, remove items, and review the order before checkout.
+- Price calculation: View item prices, customization charges, sales tax, and the final total. Prices and tax calculations use whole cents.
+- Budget validation: Enter a budget and see how much the order exceeds it.
+- Inventory validation: The system checks product availability before accepting an order.
+- Pickup checkout: Enter pickup details and confirm the order.
+- Order tracking: Use the Orders Tab to look at orders taken on your device.
+- Order cancellation: Customers can cancel an order while its status is still 'Received'.
+- Menu guide: Ask questions about pickup, customization, tracking, delivery, and available products within a budget. The guide uses predefined rules and is not an AI chatbot.
+
 ## Staff features
 
-The staff dashboard is available at `/staff`.
+The staff dashboard is available at `/staff` and is available after putting in the passkey.
 
-| Feature | Description |
-|---|---|
-| Staff sign-in | Authenticate with the staff passphrase before accessing dashboard functions. |
 | Order queue | View orders, filter by status, and refresh the queue. |
 | Order management | Move orders through **Received**, **Preparing**, **Ready**, and **Completed**. Staff can also cancel orders. |
 | Payment tracking | Mark an order completed after payment is received at pickup. |
