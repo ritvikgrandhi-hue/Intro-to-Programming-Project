@@ -197,7 +197,6 @@ class Store {
       throw new OrderError("Add between 1 and 20 lines to your bag.");
     }
     if (budget !== null) amount(budget, "Budget in cents", 1, 100000);
-
     const catalog = new Map(this.getCatalog().map(product => [product.id, product]));
     const requested = new Map();
     const lines = [];

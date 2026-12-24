@@ -762,6 +762,7 @@ get("#menu-grid").addEventListener("click", event => {
 
 get("#search").addEventListener("input", renderMenu);
 get("#sort").addEventListener("change", renderMenu);
+get("#open-help").onclick = openHelp;
 get("#open-cart").onclick = openBag;
 get("#track-order").hidden = !savedOrders.length;
 get("#track-order").onclick = openMyOrders;
