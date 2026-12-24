@@ -4,6 +4,7 @@ const { products } = require("./menu");
 
 function openDatabase(filename) {
   const db = new DatabaseSync(filename);
+  // Product details and order receipts are stored as JSON alongside searchable fields.
   db.exec(`
     PRAGMA busy_timeout = 8000;
     PRAGMA journal_mode = WAL;
@@ -27,7 +28,7 @@ function openDatabase(filename) {
     );
   `);
 
-  // Prepare each query once per connection. Bind values when the query runs.
+  // Reuse prepared SQL statements and pass user values separately from SQL text.
   const statements = new Map();
   function sql(query) {
     if (!statements.has(query)) statements.set(query, db.prepare(query));

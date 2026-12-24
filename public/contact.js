@@ -1,3 +1,4 @@
+// Turn the contact form into a pre-filled email draft for the customer to review.
 const form = document.querySelector("#contact-form");
 
 form.addEventListener("submit", event => {

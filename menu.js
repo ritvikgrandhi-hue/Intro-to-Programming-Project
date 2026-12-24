@@ -13,6 +13,7 @@ const categories = [
   "Seasonal"
 ];
 
+// These prices are added per drink when a customer chooses toppings.
 const toppings = {
   "Brown sugar boba": 75,
   "Oreo": 75,
@@ -35,6 +36,8 @@ const ice = [
   "No ice"
 ];
 
+// Each product follows the same shape so the menu, cart, and staff editor can share it.
+// Keep IDs stable because saved orders refer to products by ID.
 const products = [
   {
     "id": 1,
@@ -434,7 +437,7 @@ const products = [
   }
 ];
 
-// IDs of legacy menu entries absent from the current pickup listing.
+// Old product IDs stay recognizable on earlier receipts, but are hidden from the menu.
 const retired = {
   "29": "Piña Colada",
   "31": "Grapefruit Slush",

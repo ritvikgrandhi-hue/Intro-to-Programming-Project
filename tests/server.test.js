@@ -9,6 +9,7 @@ const { DatabaseSync } = require("node:sqlite");
 const { test } = require("node:test");
 const { createDinoServer } = require("../server");
 
+// Start a fresh local server for a test and clean it up when that test ends.
 async function setup(t, options = {}, directory) {
   const dataDir = directory ?? mkdtempSync(join(tmpdir(), "dinoboba-js-"));
   const server = createDinoServer({ dataDir, ...options });
@@ -45,6 +46,7 @@ async function setup(t, options = {}, directory) {
     return { status: response.status, headers: response.headers, data };
   }
 
+  // Build an order using a total calculated by the real quote endpoint.
   async function draft(productId = 1, quantity = 1, budget = null, selections = {}) {
     const orderDraft = {
       request_key: randomBytes(16).toString("hex"),
@@ -76,6 +78,7 @@ async function setup(t, options = {}, directory) {
   };
 }
 
+// Check the public pages first, then menu rules, checkout, and staff tools.
 test("home, menu, contact and staff pages load", async t => {
   const { request } = await setup(t);
   const home = await request("/");

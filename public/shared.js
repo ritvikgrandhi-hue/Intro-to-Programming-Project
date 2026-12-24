@@ -5,6 +5,7 @@ const dollars = new Intl.NumberFormat("en-US", {
 });
 
 export const money = cents => dollars.format(cents / 100);
+// Short helper for finding an element by its CSS selector.
 export const get = selector => document.querySelector(selector);
 
 // Display menu names and customer text as text when inserting them into HTML.
@@ -46,7 +47,7 @@ export function options(values, selected) {
   }).join("");
 }
 
-// Split dollars and cents to convert the typed amount into a whole number.
+// Check a dollar amount and convert it to whole cents.
 export function centsFromInput(text) {
   if (!/^\d{1,5}(?:\.\d{1,2})?$/.test(text)) return null;
   const [dollars, cents = ""] = text.split(".");

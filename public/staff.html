@@ -9,6 +9,7 @@
   <script type="module" src="/staff.js"></script>
 </head>
 <body class="staff-page">
+  <!-- Staff can return to the customer site or sign out from here. -->
   <header class="site-header"><div class="container nav"><a class="brand" href="/" aria-label="Dino Boba home"><img class="brand-logo" src="/dino-boba-logo.png" alt="Dino Boba"></a><a class="hero-link" href="/">Customer menu</a><button type="button" id="logout" class="button outline" hidden>Sign out</button></div></header>
   <main class="container staff-main">
     <p class="eyebrow">BEHIND THE COUNTER</p><h1>Staff dashboard</h1>
@@ -18,6 +19,7 @@
       <p class="form-error" role="alert"></p>
       <button class="button plum">Sign in</button>
     </form>
+    <!-- staff.js fills this dashboard after staff sign in. -->
     <section id="dashboard" hidden>
       <nav class="category-list" aria-label="Dashboard sections">
         <button type="button" data-tab="orders" aria-pressed="true">Orders</button>
@@ -27,6 +29,7 @@
       <div id="staff-content" aria-live="polite"></div>
     </section>
   </main>
+  <!-- staff.js uses these for edit forms and short status messages. -->
   <dialog id="dialog" aria-labelledby="dialog-title"></dialog>
   <div class="toast" id="toast" role="status" hidden></div>
 </body>

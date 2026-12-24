@@ -1,3 +1,4 @@
+// Show the saved bag size in the header on pages that have a bag badge.
 const cartBadge = document.querySelector("#cart-count");
 
 if (cartBadge) {

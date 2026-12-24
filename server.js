@@ -6,6 +6,7 @@ const { readFile } = require("node:fs/promises");
 const path = require("node:path");
 const { Store, OrderError, exportCsv } = require("./store");
 
+// These are the web pages and scripts the small server is allowed to serve.
 const pages = new Map([
   ["/", ["index.html", "text/html"]],
   ["/menu", ["menu.html", "text/html"]],
@@ -24,6 +25,7 @@ const menuImageIds = [
   1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18,
   19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 30, 32, 33, 37, 40, 41, 42, 43
 ];
+// A few menu photos are PNG files; the rest use JPG files.
 const pngImageIds = new Set([5, 16, 25, 26, 42]);
 for (const id of menuImageIds) {
   const extension = pngImageIds.has(id) ? "png" : "jpg";
@@ -48,6 +50,7 @@ function send(request, response, status, body, type, headers = {}) {
   response.end(request.method === "HEAD" ? undefined : bytes);
 }
 
+// API responses use the same headers and status handling as page responses.
 function json(request, response, status, data, headers = {}) {
   const body = JSON.stringify(data);
   send(request, response, status, body, "application/json; charset=utf-8", headers);
@@ -83,6 +86,7 @@ function createDinoServer({ dataDir = path.join(__dirname, "data") } = {}) {
   const sessions = new Map();
   const passphrase = createHash("sha256").update("dino-demo").digest();
 
+  // Staff login puts a random token in a private browser cookie.
   function sessionToken(request) {
     const cookie = request.headers.cookie ?? "";
     return cookie.match(/(?:^|;\s*)dino_staff=([A-Za-z0-9_-]{43})(?:;|$)/)?.[1] ?? "";
@@ -102,6 +106,7 @@ function createDinoServer({ dataDir = path.join(__dirname, "data") } = {}) {
       return send(request, response, 200, await readFile(path.join(__dirname, "public", filename)), type);
     }
 
+    // Public menu and customer order routes do not need staff sign-in.
     if (route === "GET /api/menu") return json(request, response, 200, store.menu());
     if (route === "POST /api/staff/login") {
       const body = await readJson(request);
@@ -115,6 +120,7 @@ function createDinoServer({ dataDir = path.join(__dirname, "data") } = {}) {
         "Set-Cookie": `dino_staff=${token}; Path=/; HttpOnly; SameSite=Strict; Max-Age=${sessionDuration / 1000}`
       });
     }
+    // Check staff access before opening staff-only data or making changes.
     if (route.startsWith("POST /api/staff/") && route !== "POST /api/staff/login") {
       const token = sessionToken(request);
       if (!staffSignedIn(request)) throw new OrderError("Sign in to open the staff dashboard.", 401);

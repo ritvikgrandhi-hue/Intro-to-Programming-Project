@@ -26,6 +26,7 @@ const easternDate = new Intl.DateTimeFormat("en-CA", {
   day: "2-digit"
 });
 
+// OrderError carries an HTTP status so the server can show a useful message.
 class OrderError extends Error {
   constructor(message, status = 400) {
     super(message);
@@ -35,6 +36,8 @@ class OrderError extends Error {
 
 const now = () => Math.floor(Date.now() / 1000);
 const hash = token => createHash("sha256").update(token).digest("hex");
+
+// VALIDATION AND ORDER DISPLAY
 
 // Format an Eastern calendar date as YYYY-MM-DD for report comparisons.
 function dayAt(timestamp) {
@@ -114,7 +117,7 @@ function orderSummary(row, staff = false) {
   return order;
 }
 
-// Validate choices for one bag line, then price its size and toppings per unit.
+// Check one bag line's choices and calculate its price.
 function priceItem(item, selections, quantity) {
   const requestedSize = Object.hasOwn(selections, "size") ? selections.size : "Regular";
   const allowedSizes = item.large ? ["Regular", "Large"] : ["Regular"];
@@ -187,7 +190,7 @@ class Store {
     };
   }
 
-  // Calculate a preview without reserving inventory or creating an order.
+  // Calculate a preview without saving an order or reserving stock.
   quote(draft) {
     const { items, budget = null } = draft;
     if (!Array.isArray(items) || items.length < 1 || items.length > 20) {
@@ -272,7 +275,7 @@ class Store {
     });
   }
 
-  // Customers can retrieve their own order with the private key from checkout.
+  // Customers use their private checkout key to retrieve a saved order.
   customerOrder(requestKey) {
     const ticket = ticketFor(requestKey);
     const order = this.sql("SELECT * FROM orders WHERE ticket = ?").get(ticket);
@@ -304,6 +307,7 @@ class Store {
     };
   }
 
+  // Staff actions are kept separate from customer checkout.
   staffAction(payload) {
     const id = amount(payload.id, "Order number", 1, 1000000000);
     const status = choice(payload.status, statuses.slice(1), "status");
@@ -399,6 +403,8 @@ class Store {
     return { start, end, category, group, orders, items, sales, rows };
   }
 }
+
+// REPORT FORMATTING
 
 function validDate(value) {
   const iso = value.replace(/^(\d{4})(\d{2})(\d{2})$/, "$1-$2-$3");

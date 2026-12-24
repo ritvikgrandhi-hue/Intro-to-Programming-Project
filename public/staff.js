@@ -37,6 +37,7 @@ function staffError(error) {
   }
 }
 
+// Load the selected dashboard tab and ignore old responses if the staff member switched tabs.
 async function renderTab(initialOrders) {
   if (!signedIn) return;
 
@@ -135,6 +136,7 @@ function renderOrders({ orders, statuses, next_status: nextStatus }) {
   updateQueue();
 }
 
+// Let staff search inventory and open an item form to edit it.
 function renderInventory() {
   const content = get("#staff-content");
   content.innerHTML = `<div class="staff-section-heading row wrap"><div>

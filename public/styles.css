@@ -1,3 +1,4 @@
+/* Site colors, type, and values reused throughout the page. */
 :root {
   font-family: Arial, sans-serif;
   color: #102d68;
@@ -51,6 +52,7 @@ h2 {
 h3 {
   line-height: 1.25;
 }
+/* Shared layout and text helpers. */
 .container {
   width: min(calc(100% - 32px), 1100px);
   margin-inline: auto;
@@ -68,6 +70,7 @@ h3 {
   overflow: hidden;
   clip-path: inset(50%);
 }
+/* Header, navigation, and button styles. */
 .site-header {
   border-top: 4px solid var(--plum);
   border-bottom: 1px solid var(--border);
@@ -188,6 +191,7 @@ h3 {
   font-weight: 700;
   letter-spacing: .12em;
 }
+/* Home page hero and menu page heading. */
 .hero {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -229,6 +233,7 @@ h3 {
   align-items: center;
   justify-content: center;
 }
+/* Menu search, filters, and product cards. */
 .menu-section {
   padding-bottom: 48px;
 }
@@ -347,6 +352,7 @@ h3 {
   font-size: .86rem;
   font-weight: 700;
 }
+/* Store information and footer. */
 .visit-section {
   padding: 40px 0;
   background: #eaf1ff;
@@ -381,6 +387,7 @@ h3 {
   justify-content: space-between;
   gap: 12px;
 }
+/* Panels and layout pieces shared by the customer and staff pages. */
 .panel, .empty-panel {
   padding: 16px;
   border: 1px solid var(--border);
@@ -403,6 +410,7 @@ h3 {
 .wrap {
   flex-wrap: wrap;
 }
+/* Staff queue, inventory, and report layouts. */
 .staff-main {
   padding-block: 32px 56px;
 }
@@ -468,6 +476,7 @@ th {
 #queue {
   margin-top: 12px;
 }
+/* Contact page and pop-up dialog styles. */
 .contact-main {
   padding-block: 40px 56px;
 }
@@ -492,6 +501,7 @@ dialog {
 dialog::backdrop {
   background: #102d6877;
 }
+/* Forms, order details, and feedback messages. */
 .dialog-inner {
   padding: 18px;
 }
