@@ -209,24 +209,16 @@ function editProduct(item) {
   };
 }
 
-// Use the report's current filters for both the on-screen table and CSV link.
+// Show the report with its current filters.
 function renderReport(report) {
   const categories = ["All", ...menu.categories];
-  const csvLink = "/api/staff/report?" + new URLSearchParams({
-    start: report.start,
-    end: report.end,
-    category: report.category,
-    group: report.group,
-    format: "csv"
-  });
   const salesRows = report.rows.map(function (row) { return `<tr>
     <td>${escapeHTML(row.name)}</td>
     <td>${row.units}</td>
     <td>${money(row.sales)}</td>
   </tr>`; }).join("");
   get("#staff-content").innerHTML = `<div class="panel stack">
-    <div class="row wrap"><div><h2>Sales report</h2><p class="muted">Completed, paid orders. Sales exclude tax.</p></div>
-    <a class="button outline" href="${escapeHTML(csvLink)}">Download CSV</a></div>
+    <div class="row wrap"><div><h2>Sales report</h2><p class="muted">Completed, paid orders. Sales exclude tax.</p></div></div>
     <form class="filters" id="report-filter">
       <label>Start date<input type="date" name="start" value="${escapeHTML(report.start)}" required></label>
       <label>End date<input type="date" name="end" value="${escapeHTML(report.end)}" required></label>

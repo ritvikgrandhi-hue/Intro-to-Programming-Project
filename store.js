@@ -415,22 +415,4 @@ function validDate(value) {
   return iso;
 }
 
-function csvLine(fields) {
-  return fields.map(function (value) {
-    const text = String(value);
-    return /[",\r\n]/.test(text) ? `"${text.replaceAll('"', '""')}"` : text;
-  }).join(",");
-}
-
-function exportCsv(report) {
-  const lines = [csvLine(["Start (Eastern)", "End (Eastern)", "Category filter",
-    report.group, "Units", "Sales before tax"])];
-  for (const row of report.rows) {
-    // Spreadsheet programs should display formula-like menu names as plain text.
-    const name = /^[=+\-@]/.test(row.name) ? "'" + row.name : row.name;
-    lines.push(csvLine([report.start, report.end, report.category, name, row.units, (row.sales / 100).toFixed(2)]));
-  }
-  return "\uFEFF" + lines.join("\r\n") + "\r\n";
-}
-
-module.exports = { Store, OrderError, exportCsv };
+module.exports = { Store, OrderError };

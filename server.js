@@ -4,7 +4,7 @@ const { createHash, randomBytes, timingSafeEqual } = require("node:crypto");
 const { mkdirSync } = require("node:fs");
 const { readFile } = require("node:fs/promises");
 const path = require("node:path");
-const { Store, OrderError, exportCsv } = require("./store");
+const { Store, OrderError } = require("./store");
 
 // These are the web pages and scripts the small server is allowed to serve.
 const pages = new Map([
@@ -138,9 +138,6 @@ function createDinoServer({ dataDir = path.join(__dirname, "data") } = {}) {
     if (route === "GET /api/staff/report") {
       if (!staffSignedIn(request)) throw new OrderError("Sign in to open the staff dashboard.", 401);
       const report = store.report(url.searchParams);
-      if (url.searchParams.get("format") === "csv") {
-        return send(request, response, 200, exportCsv(report), "text/csv; charset=utf-8");
-      }
       return json(request, response, 200, report);
     }
     if (request.method !== "POST") throw new OrderError("Page not found.", 404);

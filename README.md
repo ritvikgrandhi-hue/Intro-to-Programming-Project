@@ -2,7 +2,7 @@
 
 DinoBoba Go is a student project for ordering bubble tea for pickup from a local Cranford, New Jersey business. Customers can browse and customize drinks, check prices and availability, place orders, and track or cancel eligible orders. Staff can manage orders, inventory, sales reports, and feedback.
 
-## Run locally
+## To Run
 
 1. Open the project folder in VS Code.
 2. Open **Terminal > New Terminal**.
@@ -33,7 +33,7 @@ Open `/staff` and enter the passphrase to use the dashboard.
 
 - View and update order statuses through **Received**, **Preparing**, **Ready**, and **Completed**, and cancel orders when needed.
 - Update menu prices, stock, and availability, or add menu items.
-- Review paid, completed sales by date range and category; group results by product, category, or day, and export them to CSV.
+- Review paid, completed sales by date range and category, grouped by product, category, or day.
 - Review customer ratings and feedback.
 
 ## Project files
@@ -51,9 +51,10 @@ Open `/staff` and enter the passphrase to use the dashboard.
 
 ## Built with
 
-<<<<<<< HEAD
 The project uses Node.js built-in modules, SQLite via `node:sqlite`, and browser features such as Fetch and local storage.
-=======
+
+## How the program works
+
 ### Data structures and programming concepts
 
 - Variables store values such as prices, quantities, and budgets.
@@ -98,7 +99,7 @@ The reporting system processes completed orders and groups receipt line totals a
 - **Category:** Groups sales by menu category.
 - **Day:** Groups sales by date.
 
-Reports can be filtered by date range and category. The same filters are used when exporting the report to CSV.
+Reports can be filtered by date range and category.
 
 Customer feedback is also summarized by date range, with rating counts and individual responses displayed separately.
 

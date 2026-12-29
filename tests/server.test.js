@@ -243,8 +243,6 @@ test("the staff queue and report reflect the same paid order", async function (t
 
   const report = (await request("/api/staff/report?group=Category", undefined, staff)).data;
   assert.deepEqual(report.rows, [{ name: "Milk Tea", units: 1, sales: 595 }]);
-  const csv = await request("/api/staff/report?group=Category&format=csv", undefined, staff);
-  assert.match(csv.data, /,Milk Tea,1,5\.95/);
   await request("/api/staff/logout", {}, staff);
   assert.equal((await request("/api/staff/orders", undefined, staff)).status, 401);
 });
