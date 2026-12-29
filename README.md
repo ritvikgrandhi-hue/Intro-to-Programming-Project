@@ -53,13 +53,13 @@ The staff dashboard is available at `/staff` and is available after putting in t
 | `menu.js` | Defines menu products, categories, prices, availability, toppings, sweetness levels, and ice options. |
 | `server.js` | Creates the HTTP server, serves browser files, handles requests, authenticates staff, and routes API calls. |
 | `store.js` | Implements order validation, customization pricing, inventory updates, order tracking, staff actions, feedback, and sales reporting. |
-| `database.js` | Creates SQLite tables, prepares reusable SQL statements, manages transactions, and initializes inventory. |
+| `database.js` | Sets up the SQLite database and manages database transactions. |
 | `public/index.html` | Defines the customer storefront structure. |
-| `public/shop.js` | Implements menu browsing, customization, the shopping bag, checkout, order tracking, the menu guide, and customer feedback. |
+| `public/shop.js` | Handles customer interactions on the storefront. |
 | `public/staff.html` | Defines the staff dashboard structure. |
 | `public/staff.js` | Implements staff sign-in, order management, inventory editing, sales reports, and feedback review. |
 | `public/shared.js` | Provides reusable browser functions for API requests, input conversion, formatting, dialogs, and browser storage. |
-| `public/styles.css` | Contains the website's layout, styling, responsive design, and visual elements. |
+| `public/styles.css` | Controls the appearance and layout of the website. |
 | `public/hero.webp` | Contains the generated hero illustration displayed on the storefront. |
 | `tests/server.test.js` | Runs automated tests against the HTTP server, ordering rules, inventory, reports, and other application behavior. |
 
@@ -67,14 +67,12 @@ The staff dashboard is available at `/staff` and is available after putting in t
 
 ### Data structures and programming concepts
 
-The project uses several programming concepts throughout its implementation:
-
-- **Arrays:** Store menu products, categories, toppings, and individual order lines.
-- **Maps:** Organize product lookups, track requested quantities during checkout, and group sales report results.
-- **Functions:** Separate tasks such as pricing, validation, database operations, and request handling into reusable sections.
-- **Conditionals:** Check product availability, validate customer input, enforce order rules, and determine order status.
-- **Loops:** Process menu products, order lines, inventory records, and report results.
-- **SQLite:** Stores products, inventory, orders, feedback, staff sessions, and request limits between application runs.
+- Variables store values such as prices, quantities, and budgets.
+- Arrays store menu items and drinks in the shopping bag.
+- Objects store individual drink customizations and order details.
+- Maps track the total quantity requested for each drink.
+- Local storage saves the customer's bag and recent order access codes.
+- SQLite stores orders, inventory, and customer feedback.
 
 ### Order pricing and validation
 
@@ -141,9 +139,9 @@ Official documentation:
 
 ### Branding and attribution
 
-DinoBoba Go is an independent student project created for educational and demonstration purposes. It is not an official Dino Boba website or ordering service, and it is not sponsored or endorsed by Dino Boba.
+DinoBoba Go is an independent student project created for FBLA's Introduction to Programming competition. Menu items and prices were obtained from Dino Boba's public pickup menu. This project is for demonstration purposes only.
 
-The name **Dino Boba** is used to identify the local business whose publicly available menu and business information informed this project. The business name, its branding, and any official logos remain the property of their respective owner(s), and they gave us explicit permission .
+The name **Dino Boba** is used to identify the local business whose menu and business information we used for this project. Dino Boba retains ownership of its name and branding and has given us permission to use its name, logo, and menu for this project.
 
 The menu names, product information, and base prices are referenced from the publicly available pickup menu linked above. They are included for educational demonstration and may change over time.
 
