@@ -40,30 +40,14 @@ Open `/staff` and enter the passphrase to use the dashboard.
 
 | File | What it contains |
 |---|---|
-<<<<<<< HEAD
 | `menu.js` | Menu items, prices, and customization options. |
-| `server.js` | HTTP server, API routes, and staff authentication. |
+| `server.js` | HTTP server and staff authentication. |
 | `store.js` | Ordering, pricing, inventory, feedback, and reporting logic. |
 | `database.js` | SQLite setup, tables, and database operations. |
 | `public/index.html`, `public/shop.js` | Customer storefront and behavior. |
 | `public/staff.html`, `public/staff.js` | Staff dashboard and behavior. |
 | `public/shared.js`, `public/styles.css` | Shared browser helpers and site styling. |
-| `public/hero.webp` | Storefront hero illustration. |
 | `tests/server.test.js` | Automated server and application tests. |
-=======
-| `menu.js` | Defines menu products, categories, prices, availability, toppings, sweetness levels, and ice options. |
-| `server.js` | Creates the HTTP server, serves browser files, handles requests, authenticates staff, and routes API calls. |
-| `store.js` | Implements order validation, customization pricing, inventory updates, order tracking, staff actions, feedback, and sales reporting. |
-| `database.js` | Sets up the SQLite database and manages database transactions. |
-| `public/index.html` | Defines the customer storefront structure. |
-| `public/shop.js` | Handles customer interactions on the storefront. |
-| `public/staff.html` | Defines the staff dashboard structure. |
-| `public/staff.js` | Implements staff sign-in, order management, inventory editing, sales reports, and feedback review. |
-| `public/shared.js` | Provides reusable browser functions for API requests, input conversion, formatting, dialogs, and browser storage. |
-| `public/styles.css` | Controls the appearance and layout of the website. |
-| `public/hero.webp` | Contains the generated hero illustration displayed on the storefront. |
-| `tests/server.test.js` | Runs automated tests against the HTTP server, ordering rules, inventory, reports, and other application behavior. |
->>>>>>> 416eacf2e3ad947d18eb61f7c911b1aa24af8817
 
 ## Built with
 
@@ -131,8 +115,6 @@ Customer feedback is also summarized by date range, with rating counts and indiv
 | Database | SQLite through Node.js's built-in `node:sqlite` module. |
 
 Official documentation:
->>>>>>> 416eacf2e3ad947d18eb61f7c911b1aa24af8817
-
 - [Node.js 24 documentation](https://nodejs.org/docs/latest-v24.x/api/)
 - [Node.js test runner](https://nodejs.org/docs/latest-v24.x/api/test.html)
 - [SQLite documentation](https://www.sqlite.org/docs.html)
@@ -141,16 +123,7 @@ Official documentation:
 
 The menu names and base prices are based on the [Dino Boba pickup menu on Chowbus](https://pos.chowbus.com/online-ordering/store/dino-bob-cranford/21199). Other business references: [Dino Boba on Uber Eats](https://www.ubereats.com/store/dino-boba/W8ya1qkIWbK3b9wg8WMFjQ) and [business location on Google Maps](https://www.google.com/maps/search/?api=1&query=16+North+Avenue+West+Cranford+NJ+07016).
 
-<<<<<<< HEAD
-DinoBoba Go is an independent student project for educational and demonstration purposes. It is not an official Dino Boba website or ordering service and is not sponsored or endorsed by the business. The business name, branding, and official logos belong to their respective owners. Menu details and prices may change. OpenAI ChatGPT was used to generate the boba illustrations.
-=======
+
 ### Branding and attribution
 
-DinoBoba Go is an independent student project created for FBLA's Introduction to Programming competition. Menu items and prices were obtained from Dino Boba's public pickup menu. This project is for demonstration purposes only.
-
-The name **Dino Boba** is used to identify the local business whose menu and business information we used for this project. Dino Boba retains ownership of its name and branding and has given us permission to use its name, logo, and menu for this project.
-
-The menu names, product information, and base prices are referenced from the publicly available pickup menu linked above. They are included for educational demonstration and may change over time.
-
-**AI-generated artwork:** OpenAI ChatGPT was used to generate missing boba illustrations.
->>>>>>> 416eacf2e3ad947d18eb61f7c911b1aa24af8817
+DinoBoba Go is an independent student project for educational and demonstration purposes. It is not an official Dino Boba website or ordering service and is not sponsored or endorsed by the business. The business name, branding, and official logos belong to their respective owners. Menu details and prices may change. OpenAI ChatGPT was used to generate the boba illustrations.
