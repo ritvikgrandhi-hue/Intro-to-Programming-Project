@@ -109,7 +109,6 @@ Customer feedback is also summarized by date range, with rating counts and indiv
 
 | Type | Resources |
 |---|---|
-| Templates | Custom HTML and CSS written for the project. No third-party website templates are used. |
 | Server libraries | Node.js built-in modules: `node:http`, `node:crypto`, `node:fs`, `node:fs/promises`, `node:path`, and `node:sqlite`. |
 | Test libraries | Node.js built-in modules: `node:test`, `node:assert/strict`, `node:events`, and `node:os`. |
 | Browser features | Fetch API, browser local storage, native HTML dialogs, and JavaScript internationalization features. |
