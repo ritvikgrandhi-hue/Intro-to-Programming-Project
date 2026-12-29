@@ -103,19 +103,20 @@ function renderProductCard(product) {
   </article>`;
 }
 
-// Show products that match the search and selected category.
+// Display the menu
 function renderMenu() {
   if (!catalog) return;
+  // Get the current search and sorting options from customer
   const searchText = get("#search").value.trim().toLowerCase();
   const sortOrder = get("#sort").value;
   const results = [];
-
+  // Keep products that match selected category and or search.
   for (const product of catalog.products) {
     const matchesCategory = category === "All" || product.category === category;
     const searchableText = `${product.name} ${product.description} ${product.category}`.toLowerCase();
     if (matchesCategory && searchableText.includes(searchText)) results.push(product);
   }
-
+  // Arrange the matching products according to the sort
   if (sortOrder === "low") {
     results.sort(function (a, b) { return a.price - b.price; });
   } else if (sortOrder === "high") {
@@ -125,16 +126,17 @@ function renderMenu() {
   } else if (sortOrder === "menu" && category === "All") {
     results.sort(function (a, b) { return menuPosition(a) - menuPosition(b); });
   }
-
+  // Count how many of the matching products are still in stock.
   let availableCount = 0;
   for (const product of results) {
     if (product.available && product.stock > 0) availableCount += 1;
   }
+  // Update the available label.
   const resultCount = `${results.length} ${results.length === 1 ? "item" : "items"}`;
   get("#results-label").textContent = availableCount === results.length
     ? resultCount
     : `${resultCount} · ${availableCount} available`;
-
+  // Turn the matching products into cards and add them to the menu.
   let cards = "";
   for (const product of results) cards += renderProductCard(product);
   get("#menu-grid").innerHTML = cards || '<p class="empty-panel">No matches. Try a different search or category.</p>';
@@ -681,7 +683,7 @@ function answerQuestion(question) {
     return "Please check directly with Dino Boba about ingredients and cross-contact before ordering. Call (732) 925-9698.";
   }
   if (/deliver/.test(query)) {
-    return "DinoBoba Go currently supports pickup orders only.";
+    return "DinoBoba currently supports pickup orders only.";
   }
   if (/custom|topping|ice|sweet|size/.test(query)) {
     return "Select Customize to see the options for that drink. Drink options can include size, ice, sweetness and up to three toppings.";

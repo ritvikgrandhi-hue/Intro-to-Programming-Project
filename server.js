@@ -177,7 +177,7 @@ if (require.main === module) {
   const port = 8000;
   const server = createDinoServer();
   server.listen(port, "127.0.0.1", function () {
-    console.log(`DinoBoba Go is running at http://localhost:${server.address().port}`);
+    console.log(`DinoBoba is running at http://localhost:${server.address().port}`);
   });
 }
 

@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Browse bubble tea, fruit drinks, coffee and croffles for pickup at DinoBoba Go in Cranford, New Jersey.">
+  <meta name="description" content="Browse bubble tea, fruit drinks, coffee and croffles for pickup at DinoBoba in Cranford, New Jersey.">
   <meta name="theme-color" content="#ffffff">
   <title>Menu</title>
   <link rel="stylesheet" href="/styles.css">
@@ -30,20 +30,29 @@
       </div>
     </section>
 
-    <!-- shop.js fills this area with menu cards and connects the filters and search. -->
+    <!--Initializes menu interface and controls. -->
     <section class="menu-section container" id="menu" aria-labelledby="menu-title">
       <div class="section-heading">
+        <!-- Allows customers to search for specific products. -->
         <label class="search-box">🔎︎<input type="search" id="search" maxlength="80" autocomplete="off"></label>
       </div>
+
+      <!-- JS inserts category buttons here to filter products. -->
       <div class="category-list" id="categories" aria-label="Filter by menu category"></div>
+
       <div class="menu-meta">
-        <p id="results-label" class="muted" role="status">Loading the menuâ€¦</p>
+        <!-- Displays number of matching products and availability. -->
+        <p id="results-label" class="muted" role="status">Loading the menu…</p>
+
+        <!-- Sorts products by price, name, or menu order. -->
         <label class="sort-label">Sort <select id="sort"><option value="menu">Menu order</option><option value="low">Price: low to high</option><option value="high">Price: high to low</option><option value="name">Name: A to Z</option></select></label>
       </div>
+
+      <!-- shop.js generates and displays the matching product cards here. -->
       <div class="menu-grid" id="menu-grid"></div>
     </section>
   </main>
-  <footer class="site-footer"><div class="container"><span>DinoBoba Go Â· Cranford, New Jersey</span><a href="/staff">Staff sign-in</a></div></footer>
+  <footer class="site-footer"><div class="container"><span>DinoBoba Â· Cranford, New Jersey</span><a href="/staff">Staff sign-in</a></div></footer>
   <!-- shop.js reuses this dialog for customizations, checkout, receipts, and help. -->
   <dialog id="dialog" aria-labelledby="dialog-title"></dialog>
   <div class="toast" id="toast" role="status" hidden></div>

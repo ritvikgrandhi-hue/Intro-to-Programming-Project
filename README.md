@@ -1,6 +1,6 @@
-# DinoBoba Go
+# DinoBoba
 
-DinoBoba Go is a student project for ordering bubble tea for pickup from a local Cranford, New Jersey business. Customers can browse and customize drinks, check prices and availability, place orders, and track or cancel eligible orders. Staff can manage orders, inventory, sales reports, and feedback.
+DinoBoba is a student project for ordering bubble tea for pickup from a local Cranford, New Jersey business. Customers can browse and customize drinks, check prices and availability, place orders, and track or cancel eligible orders. Staff can manage orders, inventory, sales reports, and feedback.
 
 ## To Run
 
@@ -127,4 +127,4 @@ The menu names and base prices are based on the [Dino Boba pickup menu on Chowbu
 
 ### Branding and attribution
 
-DinoBoba Go is an independent student project for educational and demonstration purposes. It is not an official Dino Boba website or ordering service and is not sponsored or endorsed by the business. The business name, branding, and official logos belong to their respective owners. Menu details and prices may change. OpenAI ChatGPT was used to generate the boba illustrations.
+DinoBoba is an independent student project for educational and demonstration purposes. It is not an official Dino Boba website or ordering service and is not sponsored or endorsed by the business. The business name, branding, and official logos belong to their respective owners. Menu details and prices may change. OpenAI ChatGPT was used to generate the boba illustrations.
