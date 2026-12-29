@@ -5,7 +5,7 @@ if (cartBadge) {
   try {
     const savedCart = JSON.parse(localStorage.getItem("dino-cart") || "[]");
     const itemCount = Array.isArray(savedCart)
-      ? savedCart.reduce((count, item) => count + (Number(item.quantity) || 0), 0)
+      ? savedCart.reduce(function (count, item) { return count + (Number(item.quantity) || 0); }, 0)
       : 0;
     cartBadge.textContent = itemCount;
   } catch {

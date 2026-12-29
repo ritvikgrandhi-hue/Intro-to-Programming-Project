@@ -162,22 +162,24 @@ function createDinoServer({ dataDir = path.join(__dirname, "data") } = {}) {
     }
   }
 
-  const server = http.createServer((request, response) => {
-    handle(request, response).catch(error => {
+  const server = http.createServer(function (request, response) {
+    handle(request, response).catch(function (error) {
       if (response.destroyed) return;
       if (error instanceof OrderError) return json(request, response, error.status, { error: error.message });
       console.error(error);
       json(request, response, 500, { error: "Something went wrong. Please try again." });
     });
   });
-  server.on("close", () => store.close());
+  server.on("close", function () {
+    store.close();
+  });
   return server;
 }
 
 if (require.main === module) {
   const port = 8000;
   const server = createDinoServer();
-  server.listen(port, "127.0.0.1", () => {
+  server.listen(port, "127.0.0.1", function () {
     console.log(`DinoBoba Go is running at http://localhost:${server.address().port}`);
   });
 }

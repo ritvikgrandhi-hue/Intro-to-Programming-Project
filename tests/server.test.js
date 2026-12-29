@@ -15,9 +15,9 @@ async function setup(t, options = {}, directory) {
   const server = createDinoServer({ dataDir, ...options });
   server.listen(0, "127.0.0.1");
   await once(server, "listening");
-  t.after(async () => {
-    await new Promise((resolve, reject) => {
-      server.close(error => error ? reject(error) : resolve());
+  t.after(async function () {
+    await new Promise(function (resolve, reject) {
+      server.close(function (error) { return error ? reject(error) : resolve(); });
     });
 
     if (!directory) {
@@ -62,7 +62,7 @@ async function setup(t, options = {}, directory) {
 
   async function product(productId) {
     const menu = await request("/api/menu");
-    return menu.data.products.find(menuItem => menuItem.id === productId);
+    return menu.data.products.find(function (menuItem) { return menuItem.id === productId; });
   }
   async function signIn() {
     const result = await request("/api/staff/login", { passphrase: "dino-demo" });
@@ -79,7 +79,7 @@ async function setup(t, options = {}, directory) {
 }
 
 // Check the public pages first, then menu rules, checkout, and staff tools.
-test("home, menu, contact and staff pages load", async t => {
+test("home, menu, contact and staff pages load", async function (t) {
   const { request } = await setup(t);
   const home = await request("/");
   assert.equal(home.status, 200);
@@ -114,18 +114,18 @@ test("home, menu, contact and staff pages load", async t => {
   assert.equal((await request("/server.js")).status, 404);
 });
 
-test("menu contains the verified 36 products, 25 orderable and six toppings", async t => {
+test("menu contains the verified 36 products, 25 orderable and six toppings", async function (t) {
   const { request, product } = await setup(t);
   const { data } = await request("/api/menu");
   assert.equal(data.products.length, 36);
-  const productNames = data.products.map(product => product.name);
-  const orderableProducts = data.products.filter(product => product.available && product.stock > 0);
+  const productNames = data.products.map(function (product) { return product.name; });
+  const orderableProducts = data.products.filter(function (product) { return product.available && product.stock > 0; });
   assert.equal(new Set(productNames).size, 36);
   assert.equal(orderableProducts.length, 25);
   assert.equal(Object.keys(data.toppings).length, 6);
   const unavailableNames = data.products
-    .filter(product => !product.available)
-    .map(product => product.name)
+    .filter(function (product) { return !product.available; })
+    .map(function (product) { return product.name; })
     .sort();
   const expectedUnavailableNames = [
     "Mango Slush", "Mango Yakult", "Pumpkin Spice Black Milk Tea", "Pumpkin Spice Cream Croffle",
@@ -135,15 +135,15 @@ test("menu contains the verified 36 products, 25 orderable and six toppings", as
   assert.deepEqual(unavailableNames, expectedUnavailableNames);
 
   const retiredProducts = [29, 31, 34, 35, 36, 38, 39];
-  const retiredProductIsVisible = retiredProducts.map(id =>
-    data.products.some(product => product.id === id)
-  );
+  const retiredProductIsVisible = retiredProducts.map(function (id) {
+    return data.products.some(function (product) { return product.id === id; });
+  });
   assert.deepEqual(retiredProductIsVisible, Array(7).fill(false));
   assert.equal((await product(1)).price, 595);
   assert.equal((await product(37)).price, 499);
 });
 
-test("quote prices, toppings, tax and budget match checkout", async t => {
+test("quote prices, toppings, tax and budget match checkout", async function (t) {
   const { request, draft, product } = await setup(t);
   const selections = {
     size: "Large",
@@ -164,7 +164,7 @@ test("quote prices, toppings, tax and budget match checkout", async t => {
   assert.equal((await product(1)).stock, 14);
 });
 
-test("invalid input, changed prices and sold-out items are blocked", async t => {
+test("invalid input, changed prices and sold-out items are blocked", async function (t) {
   const { request, draft, product } = await setup(t);
   const invalidBags = [
     { items: [{ id: 1, quantity: true }], expectedStatus: 400 },
@@ -191,7 +191,7 @@ test("invalid input, changed prices and sold-out items are blocked", async t => 
   assert.equal((await product(1)).stock, 16);
 });
 
-test("parallel checkouts cannot sell the last two taro teas twice", async t => {
+test("parallel checkouts cannot sell the last two taro teas twice", async function (t) {
   const { request, draft, product } = await setup(t);
   const firstOrder = await draft(4, 2);
   const secondOrder = await draft(4, 2);
@@ -199,12 +199,12 @@ test("parallel checkouts cannot sell the last two taro teas twice", async t => {
     request("/api/orders", firstOrder),
     request("/api/orders", secondOrder)
   ]);
-  const statuses = responses.map(response => response.status).sort();
+  const statuses = responses.map(function (response) { return response.status; }).sort();
   assert.deepEqual(statuses, [201, 409]);
   assert.equal((await product(4)).stock, 0);
 });
 
-test("checkout retries do not reserve stock twice", async t => {
+test("checkout retries do not reserve stock twice", async function (t) {
   const { request, draft, product } = await setup(t);
 
   const order = await draft(4, 2);
@@ -219,7 +219,7 @@ test("checkout retries do not reserve stock twice", async t => {
   assert.equal((await product(4)).stock, 0);
 });
 
-test("the staff queue and report reflect the same paid order", async t => {
+test("the staff queue and report reflect the same paid order", async function (t) {
   const { request, draft, signIn } = await setup(t);
   assert.equal((await request("/api/staff/orders")).status, 401);
 
@@ -249,7 +249,7 @@ test("the staff queue and report reflect the same paid order", async t => {
   assert.equal((await request("/api/staff/orders", undefined, staff)).status, 401);
 });
 
-test("staff can update menu stock and cannot overwrite a stale stock count", async t => {
+test("staff can update menu stock and cannot overwrite a stale stock count", async function (t) {
   const { request, product, signIn } = await setup(t);
   const staff = await signIn();
   const menuItem = await product(4);
@@ -259,7 +259,7 @@ test("staff can update menu stock and cannot overwrite a stale stock count", asy
   assert.equal((await request("/api/staff/product", edited, staff)).status, 409);
 });
 
-test("opening an existing database preserves orders and hides legacy products", async t => {
+test("opening an existing database preserves orders and hides legacy products", async function (t) {
   const { request, draft, signIn, dataDir } = await setup(t);
 
   const order = await draft();

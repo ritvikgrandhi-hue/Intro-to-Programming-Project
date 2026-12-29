@@ -71,7 +71,7 @@ async function renderTab(initialOrders) {
 
     content.innerHTML = '<div class="panel stack"><p></p><button class="button outline" type="button">Try again</button></div>';
     content.querySelector("p").textContent = error.message;
-    content.querySelector("button").onclick = () => renderTab();
+    content.querySelector("button").onclick = function () { renderTab(); };
     if (error.status === 401) staffError(error);
   }
 }
@@ -85,20 +85,20 @@ function renderOrders({ orders, statuses, next_status: nextStatus }) {
     <div class="staff-grid" id="queue"></div>`;
   const filter = get("#status-filter");
   const queue = get("#queue");
-  get("#queue-refresh").onclick = () => renderTab();
+  get("#queue-refresh").onclick = function () { renderTab(); };
   // Filter the loaded orders by status and attach controls to the visible cards.
   function updateQueue() {
-    const matches = orders.filter(order => {
+    const matches = orders.filter(function (order) {
       const showAllOrders = filter.value === "All orders";
       const matchesStatus = filter.value === order.status;
       const isOpenOrder = filter.value === "Open orders" && Object.hasOwn(nextStatus, order.status);
       return showAllOrders || matchesStatus || isOpenOrder;
     });
-    queue.innerHTML = matches.map(order => `<article class="order-card stack">
+    queue.innerHTML = matches.map(function (order) { return `<article class="order-card stack">
       <div class="row wrap"><h3>Order #${order.id}</h3><span class="tag">${escapeHTML(order.status)}</span></div>
       <p class="small">${escapeHTML(displayDate(order.placed_at))} · ${escapeHTML(order.pickup)}</p>
       <p>${escapeHTML(order.first_name || "Pickup name removed")}</p>
-      <ul>${order.items.map(line => {
+      <ul>${order.items.map(function (line) {
         const details = lineOptions(line);
         const optionsText = details ? ` · ${escapeHTML(details)}` : "";
         return `<li>${line.quantity} × ${escapeHTML(line.name)}${optionsText}</li>`;
@@ -107,9 +107,9 @@ function renderOrders({ orders, statuses, next_status: nextStatus }) {
       ${nextStatus[order.status] ? `<div class="row wrap"><button class="button plum" data-order="${order.id}"
         data-target="${nextStatus[order.status]}">${order.status === "Ready" ? "Mark paid &amp; complete" : "Mark " + nextStatus[order.status].toLowerCase()}</button>
         <button type="button" class="button danger" data-order="${order.id}" data-target="Cancelled">Cancel</button></div>` : ""}
-      </article>`).join("") || '<p class="empty-panel">No orders match this filter. Refresh after placing a pickup order.</p>';
-    queue.querySelectorAll("[data-order]").forEach(button => {
-      button.onclick = async () => {
+      </article>`; }).join("") || '<p class="empty-panel">No orders match this filter. Refresh after placing a pickup order.</p>';
+    queue.querySelectorAll("[data-order]").forEach(function (button) {
+      button.onclick = async function () {
         const target = button.dataset.target;
         const needsConfirmation = target === "Cancelled" || target === "Completed";
         if (needsConfirmation && button.dataset.confirm !== "yes") {
@@ -121,7 +121,7 @@ function renderOrders({ orders, statuses, next_status: nextStatus }) {
         try {
           const orderId = Number(button.dataset.order);
           const updated = await api("/api/staff/status", { id: orderId, status: target });
-          const orderIndex = orders.findIndex(order => order.id === updated.id);
+          const orderIndex = orders.findIndex(function (order) { return order.id === updated.id; });
           orders[orderIndex] = updated;
           if (filter.isConnected) updateQueue();
           toast(`Order #${updated.id} · ${updated.status}`);
@@ -150,22 +150,22 @@ function renderInventory() {
 
   function updateInventory() {
     const query = search.value.trim().toLowerCase();
-    const matchingProducts = menu.products.filter(product =>
-      `${product.name} ${product.category}`.toLowerCase().includes(query)
-    );
-    const rows = matchingProducts.map(product => `<tr><td><strong>${escapeHTML(product.name)}</strong>
+    const matchingProducts = menu.products.filter(function (product) {
+      return `${product.name} ${product.category}`.toLowerCase().includes(query);
+    });
+    const rows = matchingProducts.map(function (product) { return `<tr><td><strong>${escapeHTML(product.name)}</strong>
       <p class="small">${escapeHTML(product.category)}</p></td><td>${money(product.price)}</td><td>${product.stock}</td>
       <td>${product.available && product.stock > 0 ? "Available" : "Unavailable"}</td>
-      <td><button class="link-button" type="button" data-item="${product.id}" aria-label="Edit ${escapeHTML(product.name)}">Edit</button></td></tr>`).join("");
+      <td><button class="link-button" type="button" data-item="${product.id}" aria-label="Edit ${escapeHTML(product.name)}">Edit</button></td></tr>`; }).join("");
     get("#inventory-rows").innerHTML = rows
       || '<tr><td colspan="5">No matching menu items.</td></tr>';
-    get("#inventory-rows").querySelectorAll("[data-item]").forEach(button => {
+    get("#inventory-rows").querySelectorAll("[data-item]").forEach(function (button) {
       const productId = Number(button.dataset.item);
-      const product = menu.products.find(menuItem => menuItem.id === productId);
-      button.onclick = () => editProduct(product);
+      const product = menu.products.find(function (menuItem) { return menuItem.id === productId; });
+      button.onclick = function () { editProduct(product); };
     });
   }
-  get("#inventory-refresh").onclick = () => renderTab();
+  get("#inventory-refresh").onclick = function () { renderTab(); };
   search.oninput = updateInventory;
   updateInventory();
 }
@@ -180,7 +180,7 @@ function editProduct(item) {
     <label class="inline-check"><input type="checkbox" name="available"${item.available ? " checked" : ""}>Accept pickup orders for this item</label>
     <p class="form-error" role="alert"></p><button class="button plum" type="submit">Save item</button></form>`);
   const form = get("#product-form");
-  form.onsubmit = async event => {
+  form.onsubmit = async function (event) {
     event.preventDefault();
     const formData = Object.fromEntries(new FormData(form));
     const price = centsFromInput(formData.price.trim());
@@ -219,11 +219,11 @@ function renderReport(report) {
     group: report.group,
     format: "csv"
   });
-  const salesRows = report.rows.map(row => `<tr>
+  const salesRows = report.rows.map(function (row) { return `<tr>
     <td>${escapeHTML(row.name)}</td>
     <td>${row.units}</td>
     <td>${money(row.sales)}</td>
-  </tr>`).join("");
+  </tr>`; }).join("");
   get("#staff-content").innerHTML = `<div class="panel stack">
     <div class="row wrap"><div><h2>Sales report</h2><p class="muted">Completed, paid orders. Sales exclude tax.</p></div>
     <a class="button outline" href="${escapeHTML(csvLink)}">Download CSV</a></div>
@@ -241,7 +241,7 @@ function renderReport(report) {
     <tbody>${salesRows || '<tr><td colspan="3">No completed sales for these filters.</td></tr>'}</tbody></table></div>
     </div>`;
   const form = get("#report-filter");
-  form.onsubmit = event => {
+  form.onsubmit = function (event) {
     event.preventDefault();
     const nextFilters = Object.fromEntries(new FormData(form));
     if (nextFilters.start > nextFilters.end) {
@@ -252,18 +252,18 @@ function renderReport(report) {
   };
 }
 
-get("#dashboard").querySelector("nav").addEventListener("click", event => {
+get("#dashboard").querySelector("nav").addEventListener("click", function (event) {
   const button = event.target.closest("[data-tab]");
   if (!button) return;
 
   tab = button.dataset.tab;
-  get("#dashboard").querySelectorAll("[data-tab]").forEach(control => {
+  get("#dashboard").querySelectorAll("[data-tab]").forEach(function (control) {
     control.setAttribute("aria-pressed", button === control);
   });
   renderTab();
 });
 
-get("#login").onsubmit = async event => {
+get("#login").onsubmit = async function (event) {
   event.preventDefault();
 
   const form = event.currentTarget;
@@ -282,7 +282,7 @@ get("#login").onsubmit = async event => {
   }
 };
 
-get("#logout").onclick = async () => {
+get("#logout").onclick = async function () {
   try {
     await api("/api/staff/logout", {});
     setSignedIn(false);
@@ -294,10 +294,10 @@ get("#logout").onclick = async () => {
   }
 };
 
-api("/api/staff/orders").then(data => {
+api("/api/staff/orders").then(function (data) {
   setSignedIn(true);
   renderTab(data);
-}).catch(error => {
+}).catch(function (error) {
   setSignedIn(false);
   if (error.status !== 401) formError(get("#login"), error.message);
 });

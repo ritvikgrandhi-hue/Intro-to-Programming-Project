@@ -4,9 +4,9 @@ const dollars = new Intl.NumberFormat("en-US", {
   currency: "USD"
 });
 
-export const money = cents => dollars.format(cents / 100);
+export const money = function (cents) { return dollars.format(cents / 100); };
 // Short helper for finding an element by its CSS selector.
-export const get = selector => document.querySelector(selector);
+export const get = function (selector) { return document.querySelector(selector); };
 
 // Display menu names and customer text as text when inserting them into HTML.
 export function escapeHTML(value) {
@@ -18,7 +18,7 @@ export function escapeHTML(value) {
     "'": "&#39;"
   };
 
-  return String(value ?? "").replace(/[&<>"']/g, character => htmlEntities[character]);
+  return String(value ?? "").replace(/[&<>"']/g, function (character) { return htmlEntities[character]; });
 }
 
 // Send JSON to the server and pass its error messages back to the form.
@@ -41,7 +41,7 @@ export async function api(path, data) {
 }
 
 export function options(values, selected) {
-  return values.map(value => {
+  return values.map(function (value) {
     const selectedAttribute = value === selected ? " selected" : "";
     return `<option${selectedAttribute}>${escapeHTML(value)}</option>`;
   }).join("");
@@ -61,7 +61,7 @@ export function showDialog(title, content) {
     <h2 id="dialog-title" tabindex="-1">${escapeHTML(title)}</h2>
     <button class="close" type="button" aria-label="Close dialog">×</button>
     </header>${content}</div>`;
-  dialog.querySelector(".close").onclick = () => dialog.close();
+  dialog.querySelector(".close").onclick = function () { dialog.close(); };
 
   if (!dialog.open) dialog.showModal();
   dialog.scrollTop = 0;
@@ -74,7 +74,7 @@ export function toast(message) {
   notification.textContent = message;
   notification.hidden = false;
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => {
+  toastTimer = setTimeout(function () {
     notification.hidden = true;
   }, 3700);
 }

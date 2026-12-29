@@ -117,13 +117,13 @@ function renderMenu() {
   }
 
   if (sortOrder === "low") {
-    results.sort((a, b) => a.price - b.price);
+    results.sort(function (a, b) { return a.price - b.price; });
   } else if (sortOrder === "high") {
-    results.sort((a, b) => b.price - a.price);
+    results.sort(function (a, b) { return b.price - a.price; });
   } else if (sortOrder === "name") {
-    results.sort((a, b) => a.name.localeCompare(b.name));
+    results.sort(function (a, b) { return a.name.localeCompare(b.name); });
   } else if (sortOrder === "menu" && category === "All") {
-    results.sort((a, b) => menuPosition(a) - menuPosition(b));
+    results.sort(function (a, b) { return menuPosition(a) - menuPosition(b); });
   }
 
   let availableCount = 0;
@@ -238,7 +238,7 @@ function customizeProduct(productId, cartIndex = null) {
   form.addEventListener("input", updateItemTotal);
   updateItemTotal();
 
-  form.onsubmit = event => {
+  form.onsubmit = function (event) {
     event.preventDefault();
     const line = readFormLine();
     const otherLines = [];
@@ -387,13 +387,13 @@ function openBag() {
   budgetInput.addEventListener("input", updateBudgetMessage);
   updateBudgetMessage();
 
-  get("#dialog").querySelectorAll("[data-edit]").forEach(button => {
+  get("#dialog").querySelectorAll("[data-edit]").forEach(function (button) {
     const cartIndex = Number(button.dataset.edit);
-    button.onclick = () => customizeProduct(cart[cartIndex].id, cartIndex);
+    button.onclick = function () { customizeProduct(cart[cartIndex].id, cartIndex); };
   });
 
-  get("#dialog").querySelectorAll("[data-remove]").forEach(button => {
-    button.onclick = () => {
+  get("#dialog").querySelectorAll("[data-remove]").forEach(function (button) {
+    button.onclick = function () {
       const cartIndex = Number(button.dataset.remove);
       const updatedCart = [];
       for (let index = 0; index < cart.length; index += 1) {
@@ -404,7 +404,7 @@ function openBag() {
     };
   });
 
-  form.onsubmit = async event => {
+  form.onsubmit = async function (event) {
     event.preventDefault();
     const budgetText = budgetInput.value.trim();
     const newBudget = budgetText ? centsFromInput(budgetText) : null;
@@ -438,7 +438,7 @@ function openBag() {
       openCheckout(quote);
     } catch (error) {
       formError(form, error.message);
-      if (error.status === 409) loadCatalog().catch(() => {});
+      if (error.status === 409) loadCatalog().catch(function () {});
     } finally {
       form.querySelector("button").disabled = false;
     }
@@ -473,13 +473,13 @@ function openCheckout(quote) {
   const form = get("#checkout");
   get("#back-to-bag").onclick = openBag;
 
-  form.onsubmit = async event => {
+  form.onsubmit = async function (event) {
     event.preventDefault();
     const dialog = get("#dialog");
     const submitButton = form.querySelector("[type=submit]");
     const closeButton = dialog.querySelector(".close");
     const backButton = get("#back-to-bag");
-    const preventClosing = event => event.preventDefault();
+    const preventClosing = function (event) { event.preventDefault(); };
 
     submitButton.disabled = true;
     closeButton.disabled = true;
@@ -490,7 +490,7 @@ function openCheckout(quote) {
     if (!checkoutKey) {
       checkoutKey = Array.from(
         crypto.getRandomValues(new Uint8Array(16)),
-        number => number.toString(16).padStart(2, "0")
+        function (number) { return number.toString(16).padStart(2, "0"); }
       ).join("");
       writeLocal("dino-pending", checkoutKey);
     }
@@ -518,10 +518,10 @@ function openCheckout(quote) {
       budget = null;
       writeLocal("dino-budget", budget);
       showReceipt(order, placedOrderKey);
-      loadCatalog().catch(() => {});
+      loadCatalog().catch(function () {});
     } catch (error) {
       formError(form, error.message);
-      if (error.status === 409) loadCatalog().catch(() => {});
+      if (error.status === 409) loadCatalog().catch(function () {});
     } finally {
       submitButton.disabled = false;
       closeButton.disabled = false;
@@ -575,10 +575,10 @@ function showReceipt(order, requestKey = null) {
     ${requestKey ? '<button type="button" class="button outline" id="receipt-refresh">Refresh status</button>' : ""}
   </div>`);
 
-  get("#receipt-done").onclick = () => get("#dialog").close();
+  get("#receipt-done").onclick = function () { get("#dialog").close(); };
   get("#receipt-orders").onclick = openMyOrders;
   if (requestKey) {
-    get("#receipt-refresh").onclick = async () => {
+    get("#receipt-refresh").onclick = async function () {
       try {
         showReceipt(await api("/api/order/track", { request_key: requestKey }), requestKey);
       } catch (error) {
@@ -598,7 +598,7 @@ async function openMyOrders() {
       const order = await api("/api/order/track", { request_key: saved.request_key });
       results.push({ request_key: saved.request_key, order });
     }
-    results.sort((a, b) => b.order.placed_at - a.order.placed_at);
+    results.sort(function (a, b) { return b.order.placed_at - a.order.placed_at; });
     let orderCards = "";
     for (let index = 0; index < results.length; index += 1) {
       const order = results[index].order;
@@ -613,8 +613,8 @@ async function openMyOrders() {
       <p>Orders saved on this device.</p>
       ${orderCards}
     </div>`);
-    get("#dialog").querySelectorAll("[data-saved-order]").forEach(button => {
-      button.onclick = () => {
+    get("#dialog").querySelectorAll("[data-saved-order]").forEach(function (button) {
+      button.onclick = function () {
         const selectedOrder = results[Number(button.dataset.savedOrder)];
         showReceipt(selectedOrder.order, selectedOrder.request_key);
       };
@@ -657,7 +657,7 @@ function answerQuestion(question) {
       if (matchesCategory && isInStock && fitsBudget) availableProducts.push(product);
     }
 
-    availableProducts.sort((first, second) => first.price - second.price);
+    availableProducts.sort(function (first, second) { return first.price - second.price; });
 
     if (!availableProducts.length) {
       return "There are no matching items within that budget. Try a higher amount or another category.";
@@ -731,43 +731,43 @@ function openHelp() {
   </form>`);
 
   const form = get("#help-form");
-  form.onsubmit = event => {
+  form.onsubmit = function (event) {
     event.preventDefault();
     get("#answer").textContent = answerQuestion(new FormData(form).get("question"));
   };
 
-  form.querySelectorAll("[data-question]").forEach(button => {
-    button.onclick = () => {
+  form.querySelectorAll("[data-question]").forEach(function (button) {
+    button.onclick = function () {
       form.elements.question.value = button.dataset.question;
       form.requestSubmit();
     };
   });
 }
 
-get("#categories").addEventListener("click", event => {
+get("#categories").addEventListener("click", function (event) {
   const button = event.target.closest("[data-category]");
   if (!button) return;
 
   category = button.dataset.category;
-  get("#categories").querySelectorAll("button").forEach(choice => {
+  get("#categories").querySelectorAll("button").forEach(function (choice) {
     choice.setAttribute("aria-pressed", choice === button);
   });
   renderMenu();
 });
 
-get("#menu-grid").addEventListener("click", event => {
+get("#menu-grid").addEventListener("click", function (event) {
   const button = event.target.closest("[data-product]");
   if (button) customizeProduct(Number(button.dataset.product));
 });
 
-get("#search").addEventListener("input", renderMenu);
-get("#sort").addEventListener("change", renderMenu);
+get("#search").addEventListener("input", function () { renderMenu(); });
+get("#sort").addEventListener("change", function () { renderMenu(); });
 get("#open-help").onclick = openHelp;
 get("#open-cart").onclick = openBag;
 get("#track-order").hidden = !savedOrders.length;
 get("#track-order").onclick = openMyOrders;
 
 refreshBadge();
-loadCatalog().catch(() => {
+loadCatalog().catch(function () {
   get("#results-label").textContent = "The menu could not load. Refresh the page to try again.";
 });

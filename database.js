@@ -49,7 +49,7 @@ function openDatabase(filename) {
   }
 
   // Seed missing products while keeping saved staff edits and stock counts.
-  transaction(() => {
+  transaction(function () {
     const insert = sql("INSERT OR IGNORE INTO products VALUES (?, ?, ?, ?)");
     for (const item of products) {
       const available = item.available;
@@ -61,7 +61,9 @@ function openDatabase(filename) {
   return {
     sql,
     transaction,
-    close: () => db.close()
+    close: function () {
+      return db.close();
+    }
   };
 }
 

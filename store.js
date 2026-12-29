@@ -34,15 +34,15 @@ class OrderError extends Error {
   }
 }
 
-const now = () => Math.floor(Date.now() / 1000);
-const hash = token => createHash("sha256").update(token).digest("hex");
+const now = function () { return Math.floor(Date.now() / 1000); };
+const hash = function (token) { return createHash("sha256").update(token).digest("hex"); };
 
 // VALIDATION AND ORDER DISPLAY
 
 // Format an Eastern calendar date as YYYY-MM-DD for report comparisons.
 function dayAt(timestamp) {
   const parts = Object.fromEntries(
-    easternDate.formatToParts(timestamp * 1000).map(part => [part.type, part.value])
+    easternDate.formatToParts(timestamp * 1000).map(function (part) { return [part.type, part.value]; })
   );
   return `${parts.year}-${parts.month}-${parts.day}`;
 }
@@ -197,7 +197,7 @@ class Store {
       throw new OrderError("Add between 1 and 20 lines to your bag.");
     }
     if (budget !== null) amount(budget, "Budget in cents", 1, 100000);
-    const catalog = new Map(this.getCatalog().map(product => [product.id, product]));
+    const catalog = new Map(this.getCatalog().map(function (product) { return [product.id, product]; }));
     const requested = new Map();
     const lines = [];
     let subtotal = 0;
@@ -250,7 +250,7 @@ class Store {
   // Recheck the quote inside the same transaction that reserves stock and saves the receipt.
   placeOrder(draft) {
     const ticket = ticketFor(draft.request_key);
-    return this.transaction(() => {
+    return this.transaction(function () {
       const orderByTicket = this.sql("SELECT * FROM orders WHERE ticket = ?");
       const previous = orderByTicket.get(ticket);
       // A retry using the same private key returns the existing order.
@@ -271,7 +271,7 @@ class Store {
         VALUES (?, ?, '', ?, 'Received', ?, ?)`)
         .run(ticket, firstName, pickup, now(), JSON.stringify(receipt));
       return orderSummary(orderByTicket.get(ticket));
-    });
+    }.bind(this));
   }
 
   // Customers use their private checkout key to retrieve a saved order.
@@ -300,7 +300,7 @@ class Store {
       CASE WHEN status IN ('Received','Preparing','Ready') THEN 0 ELSE 1 END,
       CASE WHEN status IN ('Received','Preparing','Ready') THEN id END ASC, id DESC LIMIT 150`).all();
     return {
-      orders: orders.map(row => orderSummary(row, true)),
+      orders: orders.map(function (row) { return orderSummary(row, true); }),
       statuses,
       next_status: Object.fromEntries(nextStatus)
     };
@@ -310,12 +310,12 @@ class Store {
   staffAction(payload) {
     const id = amount(payload.id, "Order number", 1, 1000000000);
     const status = choice(payload.status, statuses.slice(1), "status");
-    return this.transaction(() => {
+    return this.transaction(function () {
       const order = this.sql("SELECT * FROM orders WHERE id = ?").get(id);
       if (!order) throw new OrderError("Order not found.", 404);
       const updatedOrder = order.status === status ? order : this.changeStatus(order, status);
       return orderSummary(updatedOrder, true);
-    });
+    }.bind(this));
   }
 
   saveProduct(payload) {
@@ -340,7 +340,7 @@ class Store {
 
     const large = !isPastry && ["Milk Tea", "Brown Sugar & Milk"].includes(category);
 
-    return this.transaction(() => {
+    return this.transaction(function () {
       const row = this.sql("SELECT * FROM products WHERE id = ?").get(id);
       if (!row || !isCurrentProduct(productFromRow(row))) throw new OrderError("Menu item not found.", 404);
       // Detect a sale or another stock edit made after staff opened the item.
@@ -353,7 +353,7 @@ class Store {
       this.sql("UPDATE products SET data = ?, stock = ?, available = ? WHERE id = ?")
         .run(data, stock, Number(payload.available), id);
       return { id };
-    });
+    }.bind(this));
   }
 
   // Group receipt line totals by the selected field. Sales use completed orders and exclude tax.
@@ -394,7 +394,7 @@ class Store {
       }
       if (matches) orders += 1;
     }
-    const rows = Array.from(grouped.values()).sort((first, second) => {
+    const rows = Array.from(grouped.values()).sort(function (first, second) {
       const bySales = group === "Day" ? 0 : second.sales - first.sales;
       const byName = first.name > second.name ? 1 : first.name < second.name ? -1 : 0;
       return bySales || byName;
@@ -416,7 +416,7 @@ function validDate(value) {
 }
 
 function csvLine(fields) {
-  return fields.map(value => {
+  return fields.map(function (value) {
     const text = String(value);
     return /[",\r\n]/.test(text) ? `"${text.replaceAll('"', '""')}"` : text;
   }).join(",");
