@@ -250,6 +250,7 @@ h3 {
 .section-heading {
   margin-bottom: 16px;
 }
+
 .search-box {
   display: flex;
   align-items: center;
@@ -260,11 +261,13 @@ h3 {
   border-radius: 8px;
   background: var(--white);
 }
+
 .search-box input {
   width: 100%;
   border: 0;
   background: transparent;
 }
+
 .category-list {
   display: flex;
   flex-wrap: wrap;

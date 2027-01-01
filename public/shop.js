@@ -82,7 +82,10 @@ function productImage(product) {
 }
 
 function renderProductCard(product) {
+  // Only show order button when item is available or in stock
   const canOrder = product.available && product.stock > 0;
+  // Food can be added right away
+  // For drinks and other items you need add options
   const actionLabel = product.modifiers === "food" ? "Add" : "Customize";
   const actionButton = canOrder
     ? `<button type="button" class="button subtle" aria-label="${actionLabel} ${escapeHTML(product.name)}" data-product="${product.id}">
@@ -90,6 +93,7 @@ function renderProductCard(product) {
       </button>`
     : '<span class="sold-out">Sold out</span>';
 
+  // Keep product names and descriptions from being treated like HTML objects
   return `<article class="product-card">
     ${productImage(product)}
     <div class="product-copy">
@@ -103,20 +107,20 @@ function renderProductCard(product) {
   </article>`;
 }
 
-// Display the menu
+// Displays menu
 function renderMenu() {
   if (!catalog) return;
-  // Get the current search and sorting options from customer
+  // Gets search and sorting options from input
   const searchText = get("#search").value.trim().toLowerCase();
   const sortOrder = get("#sort").value;
   const results = [];
-  // Keep products that match selected category and or search.
+  // Keep products that match search or category
   for (const product of catalog.products) {
     const matchesCategory = category === "All" || product.category === category;
     const searchableText = `${product.name} ${product.description} ${product.category}`.toLowerCase();
     if (matchesCategory && searchableText.includes(searchText)) results.push(product);
   }
-  // Arrange the matching products according to the sort
+  // Arrange products according to sort
   if (sortOrder === "low") {
     results.sort(function (a, b) { return a.price - b.price; });
   } else if (sortOrder === "high") {
@@ -126,23 +130,24 @@ function renderMenu() {
   } else if (sortOrder === "menu" && category === "All") {
     results.sort(function (a, b) { return menuPosition(a) - menuPosition(b); });
   }
-  // Count how many of the matching products are still in stock.
+
+  // How many of the matching products are still in stock.
   let availableCount = 0;
   for (const product of results) {
     if (product.available && product.stock > 0) availableCount += 1;
   }
-  // Update the available label.
+  // Update availability label.
   const resultCount = `${results.length} ${results.length === 1 ? "item" : "items"}`;
   get("#results-label").textContent = availableCount === results.length
     ? resultCount
     : `${resultCount} · ${availableCount} available`;
-  // Turn the matching products into cards and add them to the menu.
+  // Turn the matching products into cards.
   let cards = "";
   for (const product of results) cards += renderProductCard(product);
   get("#menu-grid").innerHTML = cards || '<p class="empty-panel">No matches. Try a different search or category.</p>';
 }
 
-// Keep the four featured drinks first when showing the full menu.
+// Keep the featured drinks first when showing menu.
 function menuPosition(product) {
   const position = featuredProducts.indexOf(product.name);
   return position === -1 ? featuredProducts.length : position;
