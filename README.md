@@ -119,4 +119,4 @@ The menu names and base prices are based on the [Dino Boba pickup menu on Chowbu
 
 ### Branding and attribution
 
-DinoBoba is an independent student project for educational and demonstration purposes. It is not an official Dino Boba website or ordering service and is not sponsored or endorsed by the business. The business name, branding, and official logos belong to their respective owners. Menu details and prices may change. OpenAI ChatGPT was used to generate the boba illustrations and a separate website that we based our design off of.
+DinoBoba is an independent student project for educational and demonstration purposes. It is not an official Dino Boba website or ordering service and is not sponsored or endorsed by the business. The business name, branding, and official logos belong to their respective owners. Menu details and prices may change. OpenAI ChatGPT was used to generate the boba illustrations.
