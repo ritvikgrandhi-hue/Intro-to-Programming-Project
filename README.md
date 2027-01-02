@@ -5,8 +5,8 @@ DinoBoba is a student project for ordering bubble tea for pickup from a local Cr
 ## To Run
 
 1. Open the project folder in VS Code.
-2. Open **Terminal > New Terminal**.
-3. Start the server:
+2. Open Terminal.
+3. Start the server by doing:
 
    ```sh
    node server.js
@@ -14,7 +14,7 @@ DinoBoba is a student project for ordering bubble tea for pickup from a local Cr
 
 4. Visit [http://localhost:8000](http://localhost:8000).
 
-The demo staff passphrase is `dino-demo`. Press `Ctrl+C` in the terminal to stop the server.
+The demo staff passphrase is `dino-demo`.
 
 ## Features
 
@@ -40,14 +40,14 @@ Open `/staff` and enter the passphrase to use the dashboard.
 
 | File | What it contains |
 |---|---|
-| `menu.js` | Menu items, prices, and customization options. |
+| `menu.js` | Menu items, prices, and customization. |
 | `server.js` | HTTP server and staff authentication. |
 | `store.js` | Ordering, pricing, inventory, feedback, and reporting logic. |
-| `database.js` | SQLite setup, tables, and database operations. |
-| `public/index.html`, `public/shop.js` | Customer storefront and behavior. |
-| `public/staff.html`, `public/staff.js` | Staff dashboard and behavior. |
+| `database.js` | SQLite setup, tables, and database. |
+| `public/index.html`, `public/shop.js` | Customer storefront. |
+| `public/staff.html`, `public/staff.js` | Staff dashboard. |
 | `public/shared.js`, `public/styles.css` | Shared browser helpers and site styling. |
-| `tests/server.test.js` | Automated server and application tests. |
+| `tests/server.test.js` | Server tests. |
 
 ## Built with
 
