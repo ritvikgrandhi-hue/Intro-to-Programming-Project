@@ -47,10 +47,6 @@ Open `/staff` and enter the passphrase to use the dashboard.
 | `public/index.html`, `public/shop.js` | Customer storefront. |
 | `public/staff.html`, `public/staff.js` | Staff dashboard. |
 | `public/shared.js`, `public/styles.css` | Shared browser helpers and site styling. |
-<<<<<<< HEAD
-=======
-| `tests/server.test.js` | Server tests. |
->>>>>>> 5d732d610398d28a68e4dfd8e72e8197a7124f3e
 
 ## Built with
 
