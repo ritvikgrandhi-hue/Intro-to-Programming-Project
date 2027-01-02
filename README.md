@@ -65,10 +65,6 @@ The project uses Node.js built-in modules, SQLite via `node:sqlite`, and browser
 
 ### Order pricing and validation
 
-When a customer requests a price quote, `server.js` sends the request to `Store.quote()` in `store.js`.
-
-The quote process:
-
 1. Checks that the submitted order contains valid items.
 2. Looks up each product using its product ID.
 3. Checks product availability and stock.
@@ -109,7 +105,7 @@ Customer feedback is also summarized by date range, with rating counts and indiv
 | Type | Resources |
 |---|---|
 | Server libraries | Node.js built-in modules: `node:http`, `node:crypto`, `node:fs`, `node:fs/promises`, `node:path`, and `node:sqlite`. |
-| Browser features | Fetch API, browser local storage, native HTML dialogs, and JavaScript internationalization features. |
+| Browser features | Fetch API, browser local storage, HTML dialogs, and JavaScript features. |
 | Database | SQLite through Node.js's built-in `node:sqlite` module. |
 
 Official documentation:
@@ -123,4 +119,4 @@ The menu names and base prices are based on the [Dino Boba pickup menu on Chowbu
 
 ### Branding and attribution
 
-DinoBoba is an independent student project for educational and demonstration purposes. It is not an official Dino Boba website or ordering service and is not sponsored or endorsed by the business. The business name, branding, and official logos belong to their respective owners. Menu details and prices may change. OpenAI ChatGPT was used to generate the boba illustrations.
+DinoBoba is an independent student project for educational and demonstration purposes. It is not an official Dino Boba website or ordering service and is not sponsored or endorsed by the business. The business name, branding, and official logos belong to their respective owners. Menu details and prices may change. OpenAI ChatGPT was used to generate the boba illustrations and a separate website that we based our design off of.
