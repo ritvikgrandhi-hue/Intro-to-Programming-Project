@@ -47,7 +47,6 @@ Open `/staff` and enter the passphrase to use the dashboard.
 | `public/index.html`, `public/shop.js` | Customer storefront and behavior. |
 | `public/staff.html`, `public/staff.js` | Staff dashboard and behavior. |
 | `public/shared.js`, `public/styles.css` | Shared browser helpers and site styling. |
-| `tests/server.test.js` | Automated server and application tests. |
 
 ## Built with
 
@@ -110,13 +109,11 @@ Customer feedback is also summarized by date range, with rating counts and indiv
 | Type | Resources |
 |---|---|
 | Server libraries | Node.js built-in modules: `node:http`, `node:crypto`, `node:fs`, `node:fs/promises`, `node:path`, and `node:sqlite`. |
-| Test libraries | Node.js built-in modules: `node:test`, `node:assert/strict`, `node:events`, and `node:os`. |
 | Browser features | Fetch API, browser local storage, native HTML dialogs, and JavaScript internationalization features. |
 | Database | SQLite through Node.js's built-in `node:sqlite` module. |
 
 Official documentation:
 - [Node.js 24 documentation](https://nodejs.org/docs/latest-v24.x/api/)
-- [Node.js test runner](https://nodejs.org/docs/latest-v24.x/api/test.html)
 - [SQLite documentation](https://www.sqlite.org/docs.html)
 
 ## Sources and credit
